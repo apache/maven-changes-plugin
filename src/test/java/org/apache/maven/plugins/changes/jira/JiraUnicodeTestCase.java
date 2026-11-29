@@ -27,9 +27,9 @@ import org.apache.commons.io.FileUtils;
 import org.apache.maven.api.plugin.testing.InjectMojo;
 import org.apache.maven.api.plugin.testing.MojoParameter;
 import org.apache.maven.api.plugin.testing.MojoTest;
-import org.apache.maven.artifact.repository.ArtifactRepository;
 import org.apache.maven.execution.DefaultMavenExecutionRequest;
 import org.apache.maven.execution.MavenExecutionRequest;
+import org.apache.maven.execution.MavenExecutionRequestPopulator;
 import org.apache.maven.execution.MavenSession;
 import org.apache.maven.internal.aether.DefaultRepositorySystemSessionFactory;
 import org.apache.maven.model.Plugin;
@@ -71,14 +71,15 @@ public class JiraUnicodeTestCase {
     @Inject
     private MojoExecution mojoExecution;
 
+    @Inject
+    private MavenExecutionRequestPopulator requestPopulator;
+
     @BeforeEach
     public void setUp() throws Exception {
         // prepare realistic repository session
-        ArtifactRepository localRepo = mock(ArtifactRepository.class);
-        when(localRepo.getBasedir()).thenReturn(new File(System.getProperty("localRepository")).getAbsolutePath());
-
         MavenExecutionRequest request = new DefaultMavenExecutionRequest();
-        request.setLocalRepository(localRepo);
+        request.setLocalRepositoryPath(new File(System.getProperty("localRepository")).getAbsoluteFile());
+        requestPopulator.populateDefaults(request);
 
         RemoteRepository centralRepo =
                 new RemoteRepository.Builder("central", "default", "https://repo.maven.apache.org/maven2").build();
