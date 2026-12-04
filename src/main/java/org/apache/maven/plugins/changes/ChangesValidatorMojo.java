@@ -146,8 +146,11 @@ public class ChangesValidatorMojo extends AbstractChangesMojo {
             }
             getLog().warn("Unknown changes.xml schema version " + version + ", validating against "
                     + DEFAULT_XSD_VERSION + ".");
-        } else {
+        } else if (namespace == null || namespace.isEmpty()) {
             getLog().debug("No changes.xml namespace found, validating against " + DEFAULT_XSD_VERSION + ".");
+        } else {
+            getLog().debug("Namespace " + namespace + " is not a changes.xml namespace, validating against "
+                    + DEFAULT_XSD_VERSION + ".");
         }
         return DEFAULT_XSD_VERSION;
     }
