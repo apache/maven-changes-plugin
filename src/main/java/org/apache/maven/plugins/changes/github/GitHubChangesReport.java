@@ -195,6 +195,7 @@ public class GitHubChangesReport extends AbstractChangesReport {
             // Download issues
             GitHubDownloader issueDownloader = new GitHubDownloader(project, includeOpenIssues, onlyMilestoneIssues);
 
+            issueDownloader.configureProxy(settings, getLog());
             issueDownloader.configureAuthentication(settingsDecrypter, githubAPIServerId, settings, getLog());
 
             List<Issue> issueList = issueDownloader.getIssueList();

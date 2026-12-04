@@ -170,3 +170,11 @@ You can select which columns to include in the report. Valid columns for GitHub 
   ...
 </project>
 ```
+
+Using a proxy
+-------------
+
+The report connects to GitHub through the active proxy defined in `settings.xml` (an `https` proxy is preferred over
+the first active one), unless the configured GitHub host or the API host matches the proxy's `nonProxyHosts`. For
+github.com the API host is `api.github.com`. Proxy credentials (`username` and `password`) are not supported; a warning
+is logged and the proxy is used without them.
