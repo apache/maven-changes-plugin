@@ -97,7 +97,11 @@ public class ChangesXML {
 
         } catch (Throwable e) {
             log.error("An error occurred when parsing the changes.xml file: ", e);
-            throw new ChangesXMLRuntimeException("An error occurred when parsing the changes.xml file", e);
+            throw new ChangesXMLRuntimeException(
+                    "An error occurred when parsing the changes.xml file " + xmlPath.getPath()
+                            + ". Make sure it is valid against the changes.xml schema, see "
+                            + "https://maven.apache.org/plugins/maven-changes-plugin/using-changes-xsd.html",
+                    e);
         }
     }
 

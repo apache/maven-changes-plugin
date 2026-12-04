@@ -28,6 +28,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 /**
@@ -83,7 +84,9 @@ public class ChangesXMLTest {
             new ChangesXML(changesFile, new SilentLog());
             fail("Should have thrown a ChangesXMLRuntimeException due to the invalid changes.xml file");
         } catch (ChangesXMLRuntimeException e) {
-            assertEquals("An error occurred when parsing the changes.xml file", e.getMessage());
+            assertTrue(e.getMessage().contains("An error occurred when parsing the changes.xml file "), e.getMessage());
+            assertTrue(e.getMessage().contains(changesFile.getPath()), e.getMessage());
+            assertTrue(e.getMessage().contains("using-changes-xsd.html"), e.getMessage());
         }
     }
 }
