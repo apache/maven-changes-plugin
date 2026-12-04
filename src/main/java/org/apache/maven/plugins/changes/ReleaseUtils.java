@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import org.apache.maven.artifact.versioning.ComparableVersion;
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugins.changes.model.Action;
 import org.apache.maven.plugins.changes.model.Release;
@@ -159,7 +160,7 @@ public final class ReleaseUtils {
      * @param releases Releases from the parent component
      * @param componentName child component name (retrieved from project name)
      * @param componentReleases Releases from the child component
-     * @return A list containing the merged releases
+     * @return A list containing the merged releases, sorted by version, newest first
      */
     public static List<Release> mergeReleases(
             final List<Release> releases, final String componentName, final List<Release> componentReleases) {
@@ -192,6 +193,10 @@ public final class ReleaseUtils {
                 mergedReleases.add(componentRelease);
             }
         }
+
+        // releases found only in child modules are appended above, so restore newest-first order
+        mergedReleases.sort(
+                (a, b) -> new ComparableVersion(b.getVersion()).compareTo(new ComparableVersion(a.getVersion())));
 
         return mergedReleases;
     }
