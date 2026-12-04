@@ -482,10 +482,14 @@ public class RestJiraDownloader {
         resolveList(resolvedPriorityIds, client, "priority", priorityIds, jiraUrl + "/rest/api/2/priority");
     }
 
-    private void resolveList(
+    void resolveList(
             List<String> targetList, CloseableHttpClient client, String what, String input, String listRestUrlPattern)
             throws IOException, MojoExecutionException, MojoFailureException {
         if (input == null || input.isEmpty()) {
+            return;
+        }
+        // "*" or "all" means: do not filter on status
+        if ("status".equals(what) && ("*".equals(input.trim()) || "all".equalsIgnoreCase(input.trim()))) {
             return;
         }
 

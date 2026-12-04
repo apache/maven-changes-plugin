@@ -244,6 +244,9 @@ public class JiraChangesReport extends AbstractChangesReport {
      * URL&gt;/secure/admin/EditStatus!default.jspa?id=12345; in this case the value is 12345.
      * </p>
      * <p>
+     * Set the value to <code>*</code> or <code>all</code> (case-insensitive) to report issues in every status.
+     * </p>
+     * <p>
      * <b>Note:</b> In versions 2.0-beta-3 and earlier this parameter had no default value.
      * </p>
      */
