@@ -57,6 +57,7 @@ import org.apache.hc.core5.http.HttpHost;
 import org.apache.hc.core5.http.HttpStatus;
 import org.apache.hc.core5.http.io.entity.StringEntity;
 import org.apache.hc.core5.http.message.BasicHeader;
+import org.apache.hc.core5.net.URIAuthority;
 import org.apache.hc.core5.util.Timeout;
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugin.MojoFailureException;
@@ -803,10 +804,6 @@ public class RestJiraDownloader {
 
         List<Header> defaultHeaders = new ArrayList<>();
         defaultHeaders.add(new BasicHeader("Accept", "application/json"));
-        String authorization = getAuthorizationHeader();
-        if (authorization != null) {
-            defaultHeaders.add(new BasicHeader(HttpHeaders.AUTHORIZATION, authorization));
-        }
 
         HttpClientBuilder httpClientBuilder = HttpClients.custom()
                 .setDefaultRequestConfig(RequestConfig.custom()
@@ -814,6 +811,17 @@ public class RestJiraDownloader {
                         .setConnectTimeout(Timeout.ofMilliseconds(connectionTimeout))
                         .build())
                 .setDefaultHeaders(defaultHeaders);
+
+        // Not a default header: those are also sent when JIRA redirects to another host.
+        String authorization = getAuthorizationHeader();
+        if (authorization != null) {
+            URI jiraUri = URI.create(jiraUrl);
+            httpClientBuilder.addRequestInterceptorLast((request, entity, context) -> {
+                if (isSameOrigin(jiraUri, request.getScheme(), request.getAuthority())) {
+                    request.setHeader(HttpHeaders.AUTHORIZATION, authorization);
+                }
+            });
+        }
 
         Proxy proxy = getProxy(jiraUrl);
         if (proxy != null) {
@@ -828,6 +836,22 @@ public class RestJiraDownloader {
             httpClientBuilder.setProxy(new HttpHost(proxy.getHost(), proxy.getPort()));
         }
         return httpClientBuilder.build();
+    }
+
+    private static boolean isSameOrigin(URI jiraUri, String scheme, URIAuthority authority) {
+        if (scheme == null || authority == null || jiraUri.getHost() == null) {
+            return false;
+        }
+        return jiraUri.getScheme().equalsIgnoreCase(scheme)
+                && jiraUri.getHost().equalsIgnoreCase(authority.getHostName())
+                && defaultPort(jiraUri.getScheme(), jiraUri.getPort()) == defaultPort(scheme, authority.getPort());
+    }
+
+    private static int defaultPort(String scheme, int port) {
+        if (port >= 0) {
+            return port;
+        }
+        return "https".equalsIgnoreCase(scheme) ? 443 : 80;
     }
 
     private Proxy getProxy(String jiraUrl) {

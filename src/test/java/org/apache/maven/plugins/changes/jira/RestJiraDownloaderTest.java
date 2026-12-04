@@ -42,6 +42,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -56,6 +57,10 @@ class RestJiraDownloaderTest {
 
     private final List<String> authorizationHeaders = Collections.synchronizedList(new ArrayList<>());
 
+    private volatile String redirectServerInfoTo;
+
+    private volatile int serverInfoStatus = 200;
+
     private final List<String> paths = Collections.synchronizedList(new ArrayList<>());
 
     @BeforeEach
@@ -67,6 +72,15 @@ class RestJiraDownloaderTest {
             String path = exchange.getRequestURI().getPath();
             int status = 200;
             String body = "{}";
+            if (path.endsWith("/serverInfo") && redirectServerInfoTo != null) {
+                exchange.getResponseHeaders().add("Location", redirectServerInfoTo);
+                exchange.sendResponseHeaders(302, -1);
+                exchange.close();
+                return;
+            }
+            if (path.endsWith("/serverInfo")) {
+                status = serverInfoStatus;
+            }
             if (path.endsWith("/search")) {
                 body = EMPTY_SEARCH;
             } else if (path.contains("/rest/auth/")) {
@@ -125,6 +139,7 @@ class RestJiraDownloaderTest {
         assertTrue(paths.contains("/rest/api/2/serverInfo"), paths.toString());
         assertTrue(paths.contains("/rest/api/2/search"), paths.toString());
         assertEquals(paths.size(), authorizationHeaders.size());
+        assertFalse(authorizationHeaders.isEmpty());
         for (String header : authorizationHeaders) {
             assertEquals(basic("me@example.org", "api-token"), header);
         }
@@ -135,6 +150,7 @@ class RestJiraDownloaderTest {
         downloader(null, "pat-token", null).download(url(), "PRJ");
 
         assertTrue(paths.contains("/rest/api/2/serverInfo"), paths.toString());
+        assertFalse(authorizationHeaders.isEmpty());
         for (String header : authorizationHeaders) {
             assertEquals("Bearer pat-token", header);
         }
@@ -149,6 +165,7 @@ class RestJiraDownloaderTest {
 
         downloader(null, null, s).download(url(), "PRJ");
 
+        assertFalse(authorizationHeaders.isEmpty());
         for (String header : authorizationHeaders) {
             assertEquals(basic("me@example.org", "api-token"), header);
         }
@@ -158,10 +175,53 @@ class RestJiraDownloaderTest {
     void noCredentialsSendsNoAuthorizationHeaderAndNoSessionLogin() throws Exception {
         downloader(null, null, null).download(url(), "PRJ");
 
+        assertFalse(authorizationHeaders.isEmpty());
         for (String header : authorizationHeaders) {
             assertNull(header);
         }
         assertTrue(paths.stream().noneMatch(p -> p.contains("/rest/auth/")), paths.toString());
+    }
+
+    @Test
+    void authorizationIsNotSentToAnotherOriginAfterRedirect() throws Exception {
+        List<String> otherHeaders = Collections.synchronizedList(new ArrayList<>());
+        List<String> otherPaths = Collections.synchronizedList(new ArrayList<>());
+        HttpServer other = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        other.createContext("/", exchange -> {
+            otherPaths.add(exchange.getRequestURI().getPath());
+            otherHeaders.add(exchange.getRequestHeaders().getFirst("Authorization"));
+            byte[] bytes = "{}".getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, bytes.length);
+            exchange.getResponseBody().write(bytes);
+            exchange.close();
+        });
+        other.start();
+        try {
+            redirectServerInfoTo = "http://127.0.0.1:" + other.getAddress().getPort() + "/rest/api/2/serverInfo";
+
+            downloader("me@example.org", "api-token", null).download(url(), "PRJ");
+
+            assertEquals(Collections.singletonList("/rest/api/2/serverInfo"), otherPaths);
+            assertEquals(Collections.singletonList(null), otherHeaders);
+            // the JIRA origin itself still gets the header
+            assertTrue(authorizationHeaders.contains(basic("me@example.org", "api-token")));
+        } finally {
+            other.stop(0);
+        }
+    }
+
+    @Test
+    void unauthorizedAndForbiddenAreReportedAsAuthenticationFailure() {
+        for (int status : new int[] {401, 403}) {
+            serverInfoStatus = status;
+
+            MojoExecutionException e = assertThrows(
+                    MojoExecutionException.class,
+                    () -> downloader("me@example.org", "wrong", null).download(url(), "PRJ"));
+
+            assertTrue(e.getMessage().contains("Authentication failure status " + status), e.getMessage());
+        }
     }
 
     @Test
