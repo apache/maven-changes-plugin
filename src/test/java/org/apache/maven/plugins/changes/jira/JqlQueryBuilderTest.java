@@ -67,6 +67,16 @@ public class JqlQueryBuilderTest {
     }
 
     @Test
+    public void testUnresolvedResolutionIsNotQuoted() {
+        assertEquals(
+                "resolution in (Unresolved, 1)",
+                createBuilder()
+                        .urlEncode(false)
+                        .resolutionIds(java.util.Arrays.asList("Unresolved", "1"))
+                        .build());
+    }
+
+    @Test
     public void testSingleParameterSingleValue() throws Exception {
         String expected = URLEncoder.encode("priority in (Blocker)", ENCODING);
 

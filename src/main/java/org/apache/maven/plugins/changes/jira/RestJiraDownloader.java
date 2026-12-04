@@ -499,7 +499,11 @@ public class RestJiraDownloader {
         }
     }
 
-    private String resolveOneItem(JsonNode items, String what, String nameOrId) throws MojoFailureException {
+    String resolveOneItem(JsonNode items, String what, String nameOrId) throws MojoFailureException {
+        // "Unresolved" is not a resolution object in JIRA, but a special JQL value
+        if ("resolution".equals(what) && "unresolved".equalsIgnoreCase(nameOrId)) {
+            return "Unresolved";
+        }
         for (int cx = 0; cx < items.size(); cx++) {
             JsonNode item = items.get(cx);
             if (nameOrId.equals(item.get("id").asText())) {

@@ -18,10 +18,13 @@
  */
 package org.apache.maven.plugins.changes.jira;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.hc.core5.http.ClassicHttpResponse;
 import org.apache.maven.plugin.MojoExecutionException;
+import org.apache.maven.plugin.MojoFailureException;
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
@@ -39,5 +42,17 @@ class RestJiraDownloaderTest {
                 assertThrows(MojoExecutionException.class, () -> new RestJiraDownloader().reportErrors(response));
 
         assertTrue(e.getMessage().contains("response 204"), e.getMessage());
+    }
+
+    @Test
+    void unresolvedResolutionIsNotLookedUp() throws Exception {
+        RestJiraDownloader downloader = new RestJiraDownloader();
+        com.fasterxml.jackson.databind.JsonNode resolutions = new ObjectMapper()
+                .readTree("[{\"id\":\"1\",\"name\":\"Fixed\"},{\"id\":\"3\",\"name\":\"Duplicate\"}]");
+
+        assertEquals("Unresolved", downloader.resolveOneItem(resolutions, "resolution", "unresolved"));
+        assertEquals("Unresolved", downloader.resolveOneItem(resolutions, "resolution", "Unresolved"));
+        assertEquals("1", downloader.resolveOneItem(resolutions, "resolution", "Fixed"));
+        assertThrows(MojoFailureException.class, () -> downloader.resolveOneItem(resolutions, "status", "Unresolved"));
     }
 }
