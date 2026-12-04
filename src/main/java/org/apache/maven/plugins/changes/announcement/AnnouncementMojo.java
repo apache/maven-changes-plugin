@@ -246,8 +246,15 @@ public class AnnouncementMojo extends AbstractAnnouncementMojo {
     // =======================================//
 
     /**
-     * Defines the filter parameters to restrict which issues are retrieved from JIRA. The filter parameter uses the
-     * same format of url parameters that is used in a JIRA search.
+     * Defines a complete JQL query that is sent to JIRA as is, for example
+     * <code>project = ABC AND fixVersion = "1.0" AND labels = release-notes ORDER BY priority DESC</code>.
+     * <p>
+     * <b>Note:</b> When a filter is set it replaces the generated query. The parameters <code>fixVersionIds</code>,
+     * <code>statusIds</code>, <code>resolutionIds</code>, <code>priorityIds</code>, <code>typeIds</code>,
+     * <code>component</code>, <code>onlyCurrentVersion</code> and <code>sortColumnNames</code> are then ignored, as
+     * is the project taken from the issue management URL, so the filter must contain every condition and any
+     * <code>ORDER BY</code> clause that you need.
+     * </p>
      *
      * @since 2.4
      */
