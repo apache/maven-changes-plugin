@@ -23,13 +23,13 @@ ServerSocket server = context.get("smtpServer")
 List messages = context.get("smtpMessages")
 server.close()
 
-// the SMTP transport sends one message per recipient
-assert messages.size() == 3
+// one SMTP transaction carries all recipients
+assert messages.size() == 1
 String mail = messages.join("\n")
-assert mail.contains("MAIL FROM: <second@example.org>")
-assert mail.contains("RCPT TO: <to1@example.org>")
-assert mail.contains("RCPT TO: <to2@example.org>")
-assert mail.contains("RCPT TO: <cc@example.org>")
+assert mail.contains("MAIL FROM:<second@example.org>")
+assert mail.contains("RCPT TO:<to1@example.org>")
+assert mail.contains("RCPT TO:<to2@example.org>")
+assert mail.contains("RCPT TO:<cc@example.org>")
 assert mail.contains("Subject: [ANNOUNCEMENT] - Mail Project 1.1 released")
 assert mail.contains("Second Developer")
 // the forked announcement-generate goal produced the body
