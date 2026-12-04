@@ -27,8 +27,41 @@ under the License.
 # Customizing the JIRA Report
 
 The `jira-changes` report reads issues through the JIRA REST API. See the [goal documentation](../jira-changes-mojo.html)
-for all parameters. For a private JIRA instance, put the credentials in a `<server>` of your `settings.xml` and refer
-to it with `<jiraServerId>`.
+for all parameters.
+
+Authentication
+--------------
+
+The plugin sends an `Authorization` header with every request. Which kind depends on what you configure:
+
+* A user name and a password or API token: `Authorization: Basic` with the user name and the password or token.
+  For JIRA Cloud, use your account e-mail address as user name and an
+  [API token](https://support.atlassian.com/atlassian-account/docs/manage-api-tokens-for-your-atlassian-account/)
+  as password.
+* A token only, without user name: `Authorization: Bearer` with the token. Use this for a personal access token of
+  JIRA Data Center or Server.
+
+Put the credentials in a `<server>` of your `settings.xml` and refer to it with `<jiraServerId>`. The password can be
+[encrypted](https://maven.apache.org/guides/mini/guide-encryption.html).
+
+```xml
+<settings>
+  ...
+  <servers>
+    <server>
+      <id>jira</id>
+      <!-- JIRA Cloud: your e-mail address. Leave out for a personal access token. -->
+      <username>me@example.org</username>
+      <!-- API token or personal access token -->
+      <password>YOUR-TOKEN</password>
+    </server>
+  </servers>
+  ...
+</settings>
+```
+
+Alternatively, set `<jiraUser>` and `<jiraPassword>` in the plugin configuration. The plugin no longer logs in through
+`/rest/auth/1/session`, which JIRA Cloud does not offer.
 
 By default the JIRA server and project are taken from `<issueManagement><url>`, which must look like
 `https://issues.example.org/browse/ABC`. If your URL has a different form, set `<jiraUrl>` (the JIRA base URL) and

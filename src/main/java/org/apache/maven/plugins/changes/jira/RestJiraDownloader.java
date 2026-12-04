@@ -22,11 +22,12 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.StringWriter;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
+import java.util.Base64;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
@@ -42,7 +43,6 @@ import org.apache.hc.client5.http.auth.UsernamePasswordCredentials;
 import org.apache.hc.client5.http.classic.methods.HttpGet;
 import org.apache.hc.client5.http.classic.methods.HttpPost;
 import org.apache.hc.client5.http.config.RequestConfig;
-import org.apache.hc.client5.http.cookie.BasicCookieStore;
 import org.apache.hc.client5.http.impl.auth.BasicCredentialsProvider;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpResponse;
@@ -50,6 +50,7 @@ import org.apache.hc.client5.http.impl.classic.HttpClientBuilder;
 import org.apache.hc.client5.http.impl.classic.HttpClients;
 import org.apache.hc.core5.http.ClassicHttpResponse;
 import org.apache.hc.core5.http.ContentType;
+import org.apache.hc.core5.http.Header;
 import org.apache.hc.core5.http.HttpEntity;
 import org.apache.hc.core5.http.HttpHeaders;
 import org.apache.hc.core5.http.HttpHost;
@@ -373,9 +374,13 @@ public class RestJiraDownloader {
         String jiraUrl = urlMap.get("url");
         String jiraProject = urlMap.get("project");
 
+        download(jiraUrl, jiraProject);
+    }
+
+    void download(String jiraUrl, String jiraProject) throws Exception {
+        resolveCredentials();
         try (CloseableHttpClient client = setupHttpClient(jiraUrl)) {
             checkRestApi(client, jiraUrl);
-            doSessionAuth(client, jiraUrl);
             resolveIds(client, jiraUrl, jiraProject);
             search(client, jiraProject, jiraUrl);
         }
@@ -450,15 +455,19 @@ public class RestJiraDownloader {
         }
     }
 
-    private void checkRestApi(CloseableHttpClient client, String jiraUrl) throws IOException, NoRest {
+    private void checkRestApi(CloseableHttpClient client, String jiraUrl)
+            throws IOException, NoRest, MojoExecutionException {
         // We use version 2 of the REST API, that first appeared in JIRA 5
         // Check if version 2 of the REST API is supported
         // http://docs.atlassian.com/jira/REST/5.0/
-        // Note that serverInfo can always be accessed without authentication
 
         HttpGet httpGet = new HttpGet(jiraUrl + "/rest/api/2/serverInfo");
         try (CloseableHttpResponse response = client.execute(httpGet)) {
-            if (response.getCode() != HttpStatus.SC_OK) {
+            int statusCode = response.getCode();
+            if (statusCode == HttpStatus.SC_UNAUTHORIZED || statusCode == HttpStatus.SC_FORBIDDEN) {
+                throw new MojoExecutionException(String.format("Authentication failure status %d.", statusCode));
+            }
+            if (statusCode != HttpStatus.SC_OK) {
                 throw new NoRest("This JIRA server does not support version 2 of the REST API, "
                         + "which maven-changes-plugin requires.");
             }
@@ -757,9 +766,7 @@ public class RestJiraDownloader {
         return node != null && !node.isNull();
     }
 
-    private void doSessionAuth(CloseableHttpClient client, String jiraUrl)
-            throws IOException, MojoExecutionException, NoRest {
-
+    private void resolveCredentials() {
         Server server = settings.getServer(jiraServerId);
         if (server != null) {
             SettingsDecryptionResult result = settingsDecrypter.decrypt(new DefaultSettingsDecryptionRequest(server));
@@ -772,43 +779,41 @@ public class RestJiraDownloader {
                 jiraPassword = result.getServer().getPassword();
             }
         }
+    }
 
-        if (jiraUser != null) {
-            StringWriter jsWriter = new StringWriter();
-            try (JsonGenerator gen = jsonFactory.createGenerator(jsWriter)) {
-                gen.writeStartObject();
-                gen.writeStringField("username", jiraUser);
-                gen.writeStringField("password", jiraPassword);
-                gen.writeEndObject();
-            }
-
-            HttpPost post = new HttpPost(jiraUrl + "/rest/auth/1/session");
-            post.addHeader(HttpHeaders.CONTENT_TYPE, ContentType.APPLICATION_JSON.getMimeType());
-            post.setEntity(new StringEntity(jsWriter.toString()));
-
-            try (CloseableHttpResponse response = client.execute(post)) {
-                int statusCode = response.getCode();
-                if (statusCode != HttpStatus.SC_OK) {
-                    if (statusCode != HttpStatus.SC_UNAUTHORIZED && statusCode != HttpStatus.SC_FORBIDDEN) {
-                        // if not one of the documented failures, assume that there's no rest in there in the first
-                        // place.
-                        throw new NoRest();
-                    }
-                    throw new MojoExecutionException(String.format("Authentication failure status %d.", statusCode));
-                }
-            }
+    /**
+     * Builds the value of the preemptive <code>Authorization</code> header: <code>Basic</code> for a user name plus
+     * password or API token (JIRA Cloud), <code>Bearer</code> for a token without user name (JIRA Data Center
+     * personal access token).
+     *
+     * @return the header value or <code>null</code> if no credentials are configured
+     */
+    private String getAuthorizationHeader() {
+        if (jiraUser != null && !jiraUser.isEmpty()) {
+            String credentials = jiraUser + ":" + (jiraPassword == null ? "" : jiraPassword);
+            return "Basic " + Base64.getEncoder().encodeToString(credentials.getBytes(StandardCharsets.UTF_8));
         }
+        if (jiraPassword != null && !jiraPassword.isEmpty()) {
+            return "Bearer " + jiraPassword;
+        }
+        return null;
     }
 
     private CloseableHttpClient setupHttpClient(String jiraUrl) {
 
+        List<Header> defaultHeaders = new ArrayList<>();
+        defaultHeaders.add(new BasicHeader("Accept", "application/json"));
+        String authorization = getAuthorizationHeader();
+        if (authorization != null) {
+            defaultHeaders.add(new BasicHeader(HttpHeaders.AUTHORIZATION, authorization));
+        }
+
         HttpClientBuilder httpClientBuilder = HttpClients.custom()
-                .setDefaultCookieStore(new BasicCookieStore())
                 .setDefaultRequestConfig(RequestConfig.custom()
                         .setConnectionRequestTimeout(Timeout.ofMilliseconds(receiveTimout))
                         .setConnectTimeout(Timeout.ofMilliseconds(connectionTimeout))
                         .build())
-                .setDefaultHeaders(Collections.singletonList(new BasicHeader("Accept", "application/json")));
+                .setDefaultHeaders(defaultHeaders);
 
         Proxy proxy = getProxy(jiraUrl);
         if (proxy != null) {
