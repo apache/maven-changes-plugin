@@ -200,4 +200,23 @@ public class ChangesReportRendererTest {
         assertFalse(html.contains("null:"), html);
         assertTrue(html.contains("Fixed an unscoped action."), html);
     }
+
+    @Test
+    public void testGitHubUrlWithAndWithoutTrailingSlash() {
+        Map<String, String> links = new HashMap<>();
+        links.put("github", "%URL%/%ISSUE%");
+        for (String url : new String[] {"https://github.com/o/r/issues", "https://github.com/o/r/issues/"}) {
+            String html = render("src/test/unit/report/system-changes.xml", "github", url, links);
+            assertTrue(html.contains("href=\"https://github.com/o/r/issues/MCHANGES-88\""), url + ": " + html);
+        }
+    }
+
+    @Test
+    public void testJiraUrlStillDropsProjectKey() {
+        Map<String, String> links = new HashMap<>();
+        links.put("jira", "%URL%/%ISSUE%");
+        String html = render(
+                "src/test/unit/report/system-changes.xml", "jira", "https://jira.example.com/browse/PROJ", links);
+        assertTrue(html.contains("href=\"https://jira.example.com/browse/MCHANGES-88\""), html);
+    }
 }

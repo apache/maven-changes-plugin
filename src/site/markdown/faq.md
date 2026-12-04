@@ -48,6 +48,6 @@ the latest version of the plugin.
 
 ### Why does the Changes Report link to the wrong issue URL?
 
-The link is built from `<issueManagement>/<url>` with the last `/` and everything after it removed. For GitHub, end
-the URL with a slash (`https://github.com/example/project/issues/`). See
+The link is built from `<issueManagement>/<url>` with the last `/` and everything after it removed. For GitHub, the
+URL (`https://github.com/example/project/issues`, with or without a trailing slash) is used as is. See
 [Linking to Your Issue Management System](./usage.html#Linking_to_Your_Issue_Management_System).

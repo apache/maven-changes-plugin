@@ -113,7 +113,7 @@ public class ChangesReport extends AbstractChangesReport {
      * <p>
      * There are 2 template tokens you can use. <code>%URL%</code>: this is computed by getting the
      * <code>&lt;issueManagement&gt;/&lt;url&gt;</code> value from the POM, and removing the last '/' and everything
-     * that comes after it. <code>%ISSUE%</code>: this is the issue number.
+     * that comes after it (for the GitHub system only a trailing '/' is removed). <code>%ISSUE%</code>: this is the issue number.
      * </p>
      * <p>
      * <strong>Note:</strong> The deprecated issueLinkTemplate will be used for a system called "default".
