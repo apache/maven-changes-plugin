@@ -33,11 +33,14 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Objects;
 import java.util.Properties;
 import java.util.ResourceBundle;
+import java.util.stream.Collectors;
 
 import org.apache.commons.collections4.map.CaseInsensitiveMap;
 import org.apache.commons.io.input.XmlStreamReader;
+import org.apache.maven.model.Developer;
 import org.apache.maven.plugins.annotations.Mojo;
 import org.apache.maven.plugins.annotations.Parameter;
 import org.apache.maven.plugins.changes.model.Release;
@@ -152,7 +155,9 @@ public class ChangesReport extends AbstractChangesReport {
 
     /**
      * The URI of a file containing all the team members. If this is set to the special value "none", no links will be
-     * generated for the team members.
+     * generated for the team members. With the default <code>team.html</code>, the <code>dev</code> of an action is
+     * linked only if it is the <code>id</code> of a developer in the POM; any other value is rendered as plain text and
+     * a warning is logged.
      *
      * @since 2.4
      */
@@ -242,6 +247,11 @@ public class ChangesReport extends AbstractChangesReport {
         report.setIssueLinksPerSystem(prepareIssueLinksPerSystem());
         report.setSystem(system);
         report.setTeam(team);
+        report.setLog(getLog());
+        report.setDeveloperIds(project.getDevelopers().stream()
+                .map(Developer::getId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet()));
         report.setUrl(url);
         report.setAddActionDate(addActionDate);
 

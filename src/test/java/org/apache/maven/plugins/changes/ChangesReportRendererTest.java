@@ -20,15 +20,20 @@ package org.apache.maven.plugins.changes;
 
 import java.io.File;
 import java.io.StringWriter;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.ResourceBundle;
 
 import org.apache.maven.doxia.sink.impl.Xhtml5BaseSink;
+import org.apache.maven.plugin.logging.Log;
 import org.apache.maven.plugin.logging.SystemStreamLog;
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -88,5 +93,103 @@ public class ChangesReportRendererTest {
         assertFalse(html.contains("href=\"http://myjira"), html);
         assertFalse(html.contains("href=\"http://localhost/1212\""), html);
         assertTrue(html.contains("MCHANGES-88"), html);
+    }
+
+    private static final String TEAM_FIXTURE = "src/test/unit/report/system-changes.xml";
+
+    /** Collects warnings in a list. */
+    private static final class WarnLog extends SystemStreamLog {
+        final List<String> warnings = new ArrayList<>();
+
+        @Override
+        public void warn(CharSequence content) {
+            warnings.add(content.toString());
+        }
+    }
+
+    private static String renderTeam(String team, List<String> developerIds, Log log) {
+        StringWriter out = new StringWriter();
+        Xhtml5BaseSink sink = new Xhtml5BaseSink(out);
+        ChangesXML xml = new ChangesXML(new File(TEAM_FIXTURE), new SystemStreamLog());
+        ChangesReportRenderer renderer =
+                new ChangesReportRenderer(sink, ResourceBundle.getBundle("changes-report", Locale.ENGLISH), xml);
+        renderer.setIssueLinksPerSystem(new HashMap<>());
+        renderer.setTeam(team);
+        renderer.setDeveloperIds(developerIds);
+        renderer.setLog(log);
+        renderer.setEscapeText(true);
+        renderer.render();
+        return out.toString();
+    }
+
+    @Test
+    public void testDeveloperIdIsLinkedToTeam() {
+        WarnLog log = new WarnLog();
+
+        String html = renderTeam("team.html", Arrays.asList("me", "jruiz", "TheOneAndOnly"), log);
+
+        assertTrue(html.contains("href=\"team.html#me\""), html);
+        assertTrue(html.contains("href=\"team.html#jruiz\""), html);
+        assertTrue(html.contains("href=\"team.html#TheOneAndOnly\""), html);
+        assertTrue(log.warnings.isEmpty(), log.warnings.toString());
+    }
+
+    @Test
+    public void testUnknownDeveloperIdsLinkEveryDev() {
+        WarnLog log = new WarnLog();
+
+        String html = renderTeam("team.html", null, log);
+
+        assertTrue(html.contains("href=\"team.html#me\""), html);
+        assertTrue(html.contains("href=\"team.html#jruiz\""), html);
+        assertTrue(log.warnings.isEmpty(), log.warnings.toString());
+    }
+
+    @Test
+    public void testCustomTeamPageLinksEveryDev() {
+        WarnLog log = new WarnLog();
+
+        String html = renderTeam("https://example.org/committers.html", Arrays.asList("someone"), log);
+
+        assertTrue(html.contains("href=\"https://example.org/committers.html#me\""), html);
+        assertTrue(html.contains("href=\"https://example.org/committers.html#jruiz\""), html);
+        assertTrue(log.warnings.isEmpty(), log.warnings.toString());
+    }
+
+    @Test
+    public void testUnknownDeveloperIsPlainTextWithSingleWarning() {
+        WarnLog log = new WarnLog();
+
+        // "me" is used by four actions, "TheOneAndOnly" and "jruiz" are not developers
+        String html = renderTeam("team.html", Arrays.asList("someone"), log);
+
+        assertFalse(html.contains("href=\"team.html#me\""), html);
+        assertFalse(html.contains("href=\"team.html#jruiz\""), html);
+        assertTrue(html.contains("jruiz"), html);
+        assertEquals(3, log.warnings.size(), log.warnings.toString());
+        assertEquals(1, log.warnings.stream().filter(w -> w.contains("'me'")).count(), log.warnings.toString());
+        assertTrue(log.warnings.get(0).contains("not a developer id in the POM"), log.warnings.toString());
+    }
+
+    @Test
+    public void testMixedDevelopersLinkOnlyKnownIds() {
+        WarnLog log = new WarnLog();
+
+        String html = renderTeam("team.html", Arrays.asList("me"), log);
+
+        assertTrue(html.contains("href=\"team.html#me\""), html);
+        assertFalse(html.contains("href=\"team.html#jruiz\""), html);
+        assertEquals(2, log.warnings.size(), log.warnings.toString());
+    }
+
+    @Test
+    public void testNoTeamNeverLinksOrWarns() {
+        WarnLog log = new WarnLog();
+
+        String html = renderTeam("none", Arrays.asList("someone"), log);
+
+        assertFalse(html.contains("team.html#"), html);
+        assertTrue(html.contains("jruiz"), html);
+        assertTrue(log.warnings.isEmpty(), log.warnings.toString());
     }
 }

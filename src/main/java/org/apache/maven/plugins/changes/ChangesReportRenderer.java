@@ -18,15 +18,20 @@
  */
 package org.apache.maven.plugins.changes;
 
+import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.ResourceBundle;
+import java.util.Set;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.maven.doxia.sink.Sink;
 import org.apache.maven.doxia.util.DoxiaUtils;
+import org.apache.maven.plugin.logging.Log;
+import org.apache.maven.plugin.logging.SystemStreamLog;
 import org.apache.maven.plugins.changes.issues.AbstractIssuesReportRenderer;
 import org.apache.maven.plugins.changes.model.Action;
 import org.apache.maven.plugins.changes.model.Component;
@@ -54,6 +59,8 @@ public class ChangesReportRenderer extends AbstractIssuesReportRenderer {
 
     private static final String NO_TEAM = "none";
 
+    private static final String DEFAULT_TEAM = "team.html";
+
     private final ChangesXML changesXML;
 
     /**
@@ -64,6 +71,16 @@ public class ChangesReportRenderer extends AbstractIssuesReportRenderer {
     private String system;
 
     private String team;
+
+    private Log log = new SystemStreamLog();
+
+    /**
+     * The ids of the developers of the project, or <code>null</code> if unknown, in which case every
+     * <code>dev</code> value is linked to the team page.
+     */
+    private Set<String> developerIds;
+
+    private final Set<String> warnedDevelopers = new HashSet<>();
 
     private String url;
 
@@ -87,6 +104,20 @@ public class ChangesReportRenderer extends AbstractIssuesReportRenderer {
 
     public void setTeam(final String team) {
         this.team = team;
+    }
+
+    public void setLog(Log log) {
+        this.log = log;
+    }
+
+    /**
+     * Sets the ids of the developers that have an anchor on the generated team page. With the default team page, a
+     * <code>dev</code> value of an action that is not among them is rendered as plain text.
+     *
+     * @param developerIds the developer ids of the POM, or <code>null</code> to link every <code>dev</code> value
+     */
+    public void setDeveloperIds(Collection<String> developerIds) {
+        this.developerIds = developerIds == null ? null : new HashSet<>(developerIds);
     }
 
     public void setUrl(String url) {
@@ -204,6 +235,11 @@ public class ChangesReportRenderer extends AbstractIssuesReportRenderer {
         sink.tableCell_();
 
         if (NO_TEAM.equals(team) || action.getDev() == null || action.getDev().isEmpty()) {
+            sinkCell(action.getDev());
+        } else if (DEFAULT_TEAM.equals(team) && developerIds != null && !developerIds.contains(action.getDev())) {
+            if (warnedDevelopers.add(action.getDev())) {
+                log.warn("'" + action.getDev() + "' is not a developer id in the POM; no team link is generated.");
+            }
             sinkCell(action.getDev());
         } else {
             sinkCellLink(action.getDev(), team + "#" + action.getDev());
