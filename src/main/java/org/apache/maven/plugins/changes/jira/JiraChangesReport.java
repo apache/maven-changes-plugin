@@ -187,7 +187,8 @@ public class JiraChangesReport extends AbstractChangesReport {
     /**
      * Sets the resolution(s) that you want to fetch from JIRA. Valid resolutions are: <code>Unresolved</code>,
      * <code>Fixed</code>, <code>Won't Fix</code>, <code>Duplicate</code>, <code>Incomplete</code> and
-     * <code>Cannot Reproduce</code>. Multiple values can be separated by commas.
+     * <code>Cannot Reproduce</code>. <code>Unresolved</code> (case-insensitive) selects issues without a
+     * resolution. Multiple values can be separated by commas.
      * <p>
      * <b>Note:</b> In versions 2.0-beta-3 and earlier this parameter had no default value.
      * </p>
