@@ -150,7 +150,9 @@ public class JiraChangesReport extends AbstractChangesReport {
     private String jiraProjectKey;
 
     /**
-     * Defines the JIRA password for authentication into a private JIRA installation.
+     * Defines the JIRA password for authentication into a private JIRA installation. This can also be an API token
+     * (JIRA Cloud, together with <code>jiraUser</code> set to your e-mail address) or, without <code>jiraUser</code>,
+     * a personal access token that is sent as bearer token.
      */
     @Parameter
     private String jiraPassword;

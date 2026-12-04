@@ -18,22 +18,151 @@
  */
 package org.apache.maven.plugins.changes.jira;
 
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Base64;
+import java.util.Collections;
 import java.util.List;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sun.net.httpserver.HttpServer;
 import org.apache.hc.core5.http.ClassicHttpResponse;
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugin.MojoFailureException;
+import org.apache.maven.plugin.logging.SystemStreamLog;
+import org.apache.maven.settings.Server;
+import org.apache.maven.settings.Settings;
+import org.apache.maven.settings.crypto.SettingsDecrypter;
+import org.apache.maven.settings.crypto.SettingsDecryptionRequest;
+import org.apache.maven.settings.crypto.SettingsDecryptionResult;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 class RestJiraDownloaderTest {
+
+    private static final String EMPTY_SEARCH = "{\"issues\":[]}";
+
+    private HttpServer server;
+
+    private final List<String> authorizationHeaders = Collections.synchronizedList(new ArrayList<>());
+
+    private final List<String> paths = Collections.synchronizedList(new ArrayList<>());
+
+    @BeforeEach
+    void startServer() throws IOException {
+        server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/", exchange -> {
+            paths.add(exchange.getRequestURI().getPath());
+            authorizationHeaders.add(exchange.getRequestHeaders().getFirst("Authorization"));
+            String path = exchange.getRequestURI().getPath();
+            int status = 200;
+            String body = "{}";
+            if (path.endsWith("/search")) {
+                body = EMPTY_SEARCH;
+            } else if (path.contains("/rest/auth/")) {
+                status = 404;
+            }
+            byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(status, bytes.length);
+            exchange.getResponseBody().write(bytes);
+            exchange.close();
+        });
+        server.start();
+    }
+
+    @AfterEach
+    void stopServer() {
+        server.stop(0);
+    }
+
+    private String url() {
+        return "http://127.0.0.1:" + server.getAddress().getPort();
+    }
+
+    private RestJiraDownloader downloader(String user, String password, Server serverSettings) {
+        Settings settings = mock(Settings.class);
+        SettingsDecrypter decrypter = mock(SettingsDecrypter.class);
+        if (serverSettings != null) {
+            when(settings.getServer("jira")).thenReturn(serverSettings);
+            SettingsDecryptionResult result = mock(SettingsDecryptionResult.class);
+            when(result.getProblems()).thenReturn(Collections.emptyList());
+            when(result.getServer()).thenReturn(serverSettings);
+            when(decrypter.decrypt(org.mockito.ArgumentMatchers.any(SettingsDecryptionRequest.class)))
+                    .thenReturn(result);
+        }
+        RestJiraDownloader d = new RestJiraDownloader();
+        d.setLog(new SystemStreamLog());
+        d.setSettings(settings);
+        d.setSettingsDecrypter(decrypter);
+        d.setJiraUser(user);
+        d.setJiraPassword(password);
+        if (serverSettings != null) {
+            d.setJiraServerId("jira");
+        }
+        d.setNbEntries(10);
+        return d;
+    }
+
+    private static String basic(String user, String password) {
+        return "Basic " + Base64.getEncoder().encodeToString((user + ":" + password).getBytes(StandardCharsets.UTF_8));
+    }
+
+    @Test
+    void userAndApiTokenAreSentAsBasicAuthOnEveryRequest() throws Exception {
+        downloader("me@example.org", "api-token", null).download(url(), "PRJ");
+
+        assertTrue(paths.contains("/rest/api/2/serverInfo"), paths.toString());
+        assertTrue(paths.contains("/rest/api/2/search"), paths.toString());
+        assertEquals(paths.size(), authorizationHeaders.size());
+        for (String header : authorizationHeaders) {
+            assertEquals(basic("me@example.org", "api-token"), header);
+        }
+    }
+
+    @Test
+    void tokenWithoutUserIsSentAsBearer() throws Exception {
+        downloader(null, "pat-token", null).download(url(), "PRJ");
+
+        assertTrue(paths.contains("/rest/api/2/serverInfo"), paths.toString());
+        for (String header : authorizationHeaders) {
+            assertEquals("Bearer pat-token", header);
+        }
+    }
+
+    @Test
+    void credentialsFromSettingsServerAreUsed() throws Exception {
+        Server s = new Server();
+        s.setId("jira");
+        s.setUsername("me@example.org");
+        s.setPassword("api-token");
+
+        downloader(null, null, s).download(url(), "PRJ");
+
+        for (String header : authorizationHeaders) {
+            assertEquals(basic("me@example.org", "api-token"), header);
+        }
+    }
+
+    @Test
+    void noCredentialsSendsNoAuthorizationHeaderAndNoSessionLogin() throws Exception {
+        downloader(null, null, null).download(url(), "PRJ");
+
+        for (String header : authorizationHeaders) {
+            assertNull(header);
+        }
+        assertTrue(paths.stream().noneMatch(p -> p.contains("/rest/auth/")), paths.toString());
+    }
 
     @Test
     void reportErrorsWithoutEntityReportsStatusCode() {
