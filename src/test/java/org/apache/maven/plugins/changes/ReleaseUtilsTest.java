@@ -74,4 +74,28 @@ public class ReleaseUtilsTest {
         mergedReleases = ReleaseUtils.mergeReleases(firstReleases, secondReleases);
         assertEquals(3, mergedReleases.size(), "Two releases each with one version being the same");
     }
+
+    @Test
+    public void testMergeComponentReleasesSortsNewestFirst() {
+        List<Release> parent = new ArrayList<>();
+        for (String v : new String[] {"1.10", "1.2"}) {
+            Release r = new Release();
+            r.setVersion(v);
+            parent.add(r);
+        }
+        List<Release> child = new ArrayList<>();
+        for (String v : new String[] {"1.3", "1.0"}) {
+            Release r = new Release();
+            r.setVersion(v);
+            child.add(r);
+        }
+
+        List<Release> merged = ReleaseUtils.mergeReleases(parent, "child", child);
+
+        List<String> versions = new ArrayList<>();
+        for (Release r : merged) {
+            versions.add(r.getVersion());
+        }
+        assertEquals(java.util.Arrays.asList("1.10", "1.3", "1.2", "1.0"), versions);
+    }
 }
