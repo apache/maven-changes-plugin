@@ -35,12 +35,10 @@ import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugins.annotations.Execute;
 import org.apache.maven.plugins.annotations.Mojo;
 import org.apache.maven.plugins.annotations.Parameter;
+import org.apache.maven.plugins.changes.announcement.mailsender.MailMessage;
+import org.apache.maven.plugins.changes.announcement.mailsender.MailSenderException;
 import org.apache.maven.plugins.changes.announcement.mailsender.ProjectJavamailMailSender;
 import org.apache.maven.project.MavenProject;
-import org.codehaus.plexus.logging.Logger;
-import org.codehaus.plexus.logging.console.ConsoleLogger;
-import org.codehaus.plexus.mailsender.MailMessage;
-import org.codehaus.plexus.mailsender.MailSenderException;
 import org.codehaus.plexus.util.IOUtil;
 
 /**
@@ -226,14 +224,6 @@ public class AnnouncementMailMojo extends AbstractAnnouncementMojo {
             getLog().info("Skipping the announcement mail in this project because it's not the Execution Root");
         } else {
             File file = new File(announcementDirectory, announcementFile);
-
-            ConsoleLogger logger = new ConsoleLogger(Logger.LEVEL_INFO, "base");
-
-            if (getLog().isDebugEnabled()) {
-                logger.setThreshold(Logger.LEVEL_DEBUG);
-            }
-
-            mailer.enableLogging(logger);
 
             mailer.setSmtpHost(getSmtpHost());
 
