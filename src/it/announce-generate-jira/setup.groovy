@@ -43,30 +43,22 @@ stubFor(get('/rest/api/2/serverInfo')
         .withHeader('accept', equalTo('application/json'))
         .willReturn(aResponse().withStatus(200)))
 
-stubFor(post('/rest/auth/1/session')
-        .withHeader('accept', equalTo('application/json'))
-        .withHeader('content-type', equalTo('application/json'))
-        .withRequestBody(equalToJson('{"username" : "jira-test",  "password" : "jira-password"}'))
-        .willReturn(aResponse()
-        .withStatus(200)
-        .withHeader('Set-Cookie', 'JSESSIONID=D6961281D4A029FFA4E6BC8A526CF5CC; Path=/; HttpOnly')))
-
 stubFor(get('/rest/api/2/status')
         .withHeader('accept', equalTo('application/json'))
-        .withCookie('JSESSIONID', equalTo('D6961281D4A029FFA4E6BC8A526CF5CC'))
+        .withHeader('Authorization', equalTo('Basic amlyYS10ZXN0OmppcmEtcGFzc3dvcmQ='))
         .willReturn(aResponse().withStatus(200)
         .withBody('[{"name": "Closed","id": "6"}]')))
 
 stubFor(get('/rest/api/2/resolution')
         .withHeader('accept', equalTo('application/json'))
-        .withCookie('JSESSIONID', equalTo('D6961281D4A029FFA4E6BC8A526CF5CC'))
+        .withHeader('Authorization', equalTo('Basic amlyYS10ZXN0OmppcmEtcGFzc3dvcmQ='))
         .willReturn(aResponse().withStatus(200)
         .withBody('[{"name": "Fixed","id": "1"}]')))
 
 stubFor(post('/rest/api/2/search')
         .withHeader('accept', equalTo('application/json'))
         .withHeader('content-type', equalTo('application/json'))
-        .withCookie('JSESSIONID', equalTo('D6961281D4A029FFA4E6BC8A526CF5CC'))
+        .withHeader('Authorization', equalTo('Basic amlyYS10ZXN0OmppcmEtcGFzc3dvcmQ='))
         .withRequestBody(equalToJson('''
           {"jql":"project = TEST_PROJECT AND status in (6) AND resolution in (1)",
             "maxResults":25, "fields":["*all"]}
