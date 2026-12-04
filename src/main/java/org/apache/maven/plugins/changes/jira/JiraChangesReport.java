@@ -158,6 +158,16 @@ public class JiraChangesReport extends AbstractChangesReport {
     private int maxEntries;
 
     /**
+     * Keep the <code>-SNAPSHOT</code> suffix of the project version when matching issues to the current version, so
+     * that issues are matched against, for example, <code>1.2-SNAPSHOT</code> instead of <code>1.2</code>. Only
+     * relevant together with <code>onlyCurrentVersion</code>.
+     *
+     * @since 3.0.0-M4
+     */
+    @Parameter(defaultValue = "false", property = "changes.keepSnapshotSuffix")
+    private boolean keepSnapshotSuffix;
+
+    /**
      * If you only want to show issues for the current version in the report. The current version being used is
      * <code>${project.version}</code> minus any "-SNAPSHOT" suffix.
      *
@@ -355,7 +365,7 @@ public class JiraChangesReport extends AbstractChangesReport {
 
             if (onlyCurrentVersion) {
                 String version = (versionPrefix == null ? "" : versionPrefix) + project.getVersion();
-                issueList = IssueUtils.getIssuesForVersion(issueList, version);
+                issueList = IssueUtils.getIssuesForVersion(issueList, version, keepSnapshotSuffix);
                 getLog().info("The JIRA Report will contain issues only for the current version.");
             }
 
@@ -442,6 +452,7 @@ public class JiraChangesReport extends AbstractChangesReport {
         issueDownloader.setSettingsDecrypter(settingsDecrypter);
 
         issueDownloader.setOnlyCurrentVersion(onlyCurrentVersion);
+        issueDownloader.setKeepSnapshotSuffix(keepSnapshotSuffix);
 
         issueDownloader.setVersionPrefix(versionPrefix);
     }

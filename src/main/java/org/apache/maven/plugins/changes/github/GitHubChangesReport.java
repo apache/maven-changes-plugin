@@ -113,6 +113,16 @@ public class GitHubChangesReport extends AbstractChangesReport {
     private boolean onlyCurrentVersion;
 
     /**
+     * Keep the <code>-SNAPSHOT</code> suffix of the project version when matching issues to the current version, so
+     * that issues are matched against, for example, <code>1.2-SNAPSHOT</code> instead of <code>1.2</code>. Only
+     * relevant together with <code>onlyCurrentVersion</code>.
+     *
+     * @since 3.0.0-M4
+     */
+    @Parameter(defaultValue = "false", property = "changes.keepSnapshotSuffix")
+    private boolean keepSnapshotSuffix;
+
+    /**
      * Component used to decrypt server information.
      */
     private SettingsDecrypter settingsDecrypter;
@@ -190,7 +200,7 @@ public class GitHubChangesReport extends AbstractChangesReport {
             List<Issue> issueList = issueDownloader.getIssueList();
 
             if (onlyCurrentVersion) {
-                issueList = IssueUtils.getIssuesForVersion(issueList, project.getVersion());
+                issueList = IssueUtils.getIssuesForVersion(issueList, project.getVersion(), keepSnapshotSuffix);
                 getLog().info("The GitHub Report will contain issues only for the current version.");
             }
 

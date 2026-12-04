@@ -301,6 +301,16 @@ public class AnnouncementMojo extends AbstractAnnouncementMojo {
     private boolean onlyCurrentVersion;
 
     /**
+     * Keep the <code>-SNAPSHOT</code> suffix of the project version when matching issues to the current version, so
+     * that issues are matched against, for example, <code>1.2-SNAPSHOT</code> instead of <code>1.2</code>. Only
+     * relevant together with <code>onlyCurrentVersion</code>.
+     *
+     * @since 3.0.0-M4
+     */
+    @Parameter(defaultValue = "false", property = "changes.keepSnapshotSuffix")
+    private boolean keepSnapshotSuffix;
+
+    /**
      * Include issues from JIRA with these resolution ids. Multiple resolution ids can be specified as a comma separated
      * list of ids.
      * <p>
@@ -675,6 +685,7 @@ public class AnnouncementMojo extends AbstractAnnouncementMojo {
 
         jiraDownloader.setNbEntries(maxEntries);
         jiraDownloader.setOnlyCurrentVersion(onlyCurrentVersion);
+        jiraDownloader.setKeepSnapshotSuffix(keepSnapshotSuffix);
         jiraDownloader.setVersionPrefix(versionPrefix);
 
         jiraDownloader.setFilter(filter);
@@ -706,7 +717,7 @@ public class AnnouncementMojo extends AbstractAnnouncementMojo {
 
             if (onlyCurrentVersion) {
                 String version = (versionPrefix == null ? "" : versionPrefix) + project.getVersion();
-                issueList = IssueUtils.getIssuesForVersion(issueList, version);
+                issueList = IssueUtils.getIssuesForVersion(issueList, version, keepSnapshotSuffix);
                 getLog().debug("The JIRA Report will contain issues only for the current version.");
             }
 
