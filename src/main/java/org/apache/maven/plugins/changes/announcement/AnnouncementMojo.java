@@ -54,6 +54,7 @@ import org.apache.maven.settings.crypto.SettingsDecrypter;
 import org.apache.velocity.Template;
 import org.apache.velocity.app.VelocityEngine;
 import org.apache.velocity.context.Context;
+import org.apache.velocity.exception.MethodInvocationException;
 import org.apache.velocity.exception.ResourceNotFoundException;
 import org.apache.velocity.exception.VelocityException;
 import org.apache.velocity.tools.ToolManager;
@@ -634,8 +635,44 @@ public class AnnouncementMojo extends AbstractAnnouncementMojo {
         } catch (ResourceNotFoundException rnfe) {
             throw new MojoExecutionException("Resource not found.", rnfe);
         } catch (VelocityException ve) {
-            throw new MojoExecutionException(ve.toString(), ve);
+            throw new MojoExecutionException(describe(ve), ve);
         }
+    }
+
+    /**
+     * Builds an error message that names the template and, when Velocity provides them, the position and the
+     * reference or method that failed.
+     */
+    private String describe(VelocityException ve) {
+        StringBuilder message = new StringBuilder("Failed to process announcement template '")
+                .append(templateDirectory)
+                .append('/')
+                .append(template)
+                .append('\'');
+        if (ve instanceof MethodInvocationException) {
+            MethodInvocationException mie = (MethodInvocationException) ve;
+            message.append(": invoking method '")
+                    .append(mie.getMethodName())
+                    .append("' on reference '$")
+                    .append(mie.getReferenceName())
+                    .append("' failed");
+            if (mie.getTemplateName() != null) {
+                message.append(" at ")
+                        .append(mie.getTemplateName())
+                        .append(" [line ")
+                        .append(mie.getLineNumber())
+                        .append(", column ")
+                        .append(mie.getColumnNumber())
+                        .append(']');
+            }
+            Throwable cause = mie.getWrappedThrowable();
+            if (cause != null) {
+                message.append(": ").append(cause);
+            }
+        } else {
+            message.append(": ").append(ve.getMessage());
+        }
+        return message.toString();
     }
 
     /**
@@ -683,7 +720,8 @@ public class AnnouncementMojo extends AbstractAnnouncementMojo {
         } catch (VelocityException ve) {
             throw ve;
         } catch (RuntimeException | IOException e) {
-            throw new MojoExecutionException(e.toString(), e);
+            throw new MojoExecutionException(
+                    "Failed to process announcement template '" + templateDirectory + "/" + template + "': " + e, e);
         }
     }
 

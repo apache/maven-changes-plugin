@@ -119,6 +119,25 @@ public class AnnouncementMojoTest {
         assertFalse(dir.exists() && dir.list().length > 0, "no announcement must be generated");
     }
 
+    @InjectMojo(goal = "announcement-generate", pom = "src/test/unit/plugin-config.xml")
+    @MojoParameter(name = "xmlPath", value = "src/test/unit/announce-changes.xml")
+    @MojoParameter(name = "announcementDirectory", value = "target/test")
+    @MojoParameter(name = "version", value = "1.1")
+    @MojoParameter(name = "finalName", value = "maven-changes-plugin-test-1.1")
+    @MojoParameter(name = "template", value = "null-replace.vm")
+    @MojoParameter(
+            name = "templateDirectory",
+            value = "src/test/resources/org/apache/maven/plugins/changes/announcement")
+    @Test
+    public void testTemplateErrorNamesTemplate(AnnouncementMojo mojo) throws Exception {
+        prepareAnnouncementDirectory();
+        MojoExecutionException error = assertThrows(MojoExecutionException.class, mojo::execute);
+        assertTrue(error.getMessage().contains("null-replace.vm"), error.getMessage());
+        assertTrue(error.getMessage().contains("method 'replace' on reference '$finalName'"), error.getMessage());
+        assertTrue(error.getMessage().contains("[line "), error.getMessage());
+        assertTrue(error.getMessage().contains("NullPointerException"), error.getMessage());
+    }
+
     private File prepareAnnouncementDirectory() throws IOException {
         File announcementDirectory = new File(getBasedir(), "target/test");
 
