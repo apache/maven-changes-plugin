@@ -55,4 +55,15 @@ class RestJiraDownloaderTest {
         assertEquals("1", downloader.resolveOneItem(resolutions, "resolution", "Fixed"));
         assertThrows(MojoFailureException.class, () -> downloader.resolveOneItem(resolutions, "status", "Unresolved"));
     }
+
+    @Test
+    void wildcardStatusDisablesStatusFilter() throws Exception {
+        RestJiraDownloader downloader = new RestJiraDownloader();
+        for (String all : new String[] {"*", " * ", "all", "ALL"}) {
+            java.util.List<String> target = new java.util.ArrayList<>();
+            // a null client proves that no request is made
+            downloader.resolveList(target, null, "status", all, "http://localhost/rest/api/2/status");
+            assertTrue(target.isEmpty(), all);
+        }
+    }
 }
