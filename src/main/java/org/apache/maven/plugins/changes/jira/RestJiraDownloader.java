@@ -128,6 +128,8 @@ public class RestJiraDownloader {
 
     private String jiraServerId;
 
+    private boolean keepSnapshotSuffix;
+
     /** The pattern used to parse dates from the JIRA xml file. */
     protected String jiraDatePattern;
 
@@ -166,7 +168,7 @@ public class RestJiraDownloader {
             String version = (versionPrefix == null ? "" : versionPrefix) + project.getVersion();
 
             // Remove "-SNAPSHOT" from the end of the version, if it's there
-            if (version.endsWith(IssueUtils.SNAPSHOT_SUFFIX)) {
+            if (!keepSnapshotSuffix && version.endsWith(IssueUtils.SNAPSHOT_SUFFIX)) {
                 return version.substring(0, version.length() - IssueUtils.SNAPSHOT_SUFFIX.length());
             } else {
                 return version;
@@ -203,6 +205,10 @@ public class RestJiraDownloader {
 
     public void setOnlyCurrentVersion(boolean onlyCurrentVersion) {
         this.onlyCurrentVersion = onlyCurrentVersion;
+    }
+
+    public void setKeepSnapshotSuffix(boolean keepSnapshotSuffix) {
+        this.keepSnapshotSuffix = keepSnapshotSuffix;
     }
 
     public void setVersionPrefix(String versionPrefix) {

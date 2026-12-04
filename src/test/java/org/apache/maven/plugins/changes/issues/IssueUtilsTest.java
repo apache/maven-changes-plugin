@@ -72,4 +72,27 @@ public class IssueUtilsTest {
             // Expected
         }
     }
+
+    @Test
+    public void testGetIssuesForVersionSnapshotSuffix() {
+        Issue released = new Issue();
+        released.setId("1");
+        released.addFixVersion("1.0");
+
+        Issue snapshot = new Issue();
+        snapshot.setId("2");
+        snapshot.addFixVersion("1.0-SNAPSHOT");
+
+        List<Issue> issues = new ArrayList<>();
+        issues.add(released);
+        issues.add(snapshot);
+
+        List<Issue> stripped = IssueUtils.getIssuesForVersion(issues, "1.0-SNAPSHOT");
+        assertEquals(1, stripped.size());
+        assertEquals("1", stripped.get(0).getId());
+
+        List<Issue> kept = IssueUtils.getIssuesForVersion(issues, "1.0-SNAPSHOT", true);
+        assertEquals(1, kept.size());
+        assertEquals("2", kept.get(0).getId());
+    }
 }

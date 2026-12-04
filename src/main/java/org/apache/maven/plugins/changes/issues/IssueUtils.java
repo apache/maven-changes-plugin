@@ -78,11 +78,26 @@ public class IssueUtils {
      * @return a <code>List</code> of issues for the supplied version, possibly empty if there are no issues
      */
     public static List<Issue> getIssuesForVersion(List<Issue> issues, String version) {
+        return getIssuesForVersion(issues, version, false);
+    }
+
+    /**
+     * Find the issues for the supplied version, by matching the "Fix for" version in the supplied list of issues
+     * with the supplied version.
+     *
+     * @param issues a list of issues
+     * @param version the version that issues should be returned for
+     * @param keepSnapshotSuffix if <code>false</code>, a <code>-SNAPSHOT</code> suffix is removed from the version
+     *            before matching; if <code>true</code>, the version is matched as is
+     * @return a <code>List</code> of issues for the supplied version, possibly empty if there are no issues
+     * @since 3.0.0-M4
+     */
+    public static List<Issue> getIssuesForVersion(List<Issue> issues, String version, boolean keepSnapshotSuffix) {
         List<Issue> issuesForVersion = new ArrayList<>();
         String releaseVersion = version;
 
         // Remove "-SNAPSHOT" from the end of the version, if it's there
-        if (version != null && version.endsWith(SNAPSHOT_SUFFIX)) {
+        if (!keepSnapshotSuffix && version != null && version.endsWith(SNAPSHOT_SUFFIX)) {
             releaseVersion = version.substring(0, version.length() - SNAPSHOT_SUFFIX.length());
         }
 
