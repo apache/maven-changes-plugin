@@ -489,10 +489,19 @@ public class ChangesReportRenderer extends AbstractIssuesReportRenderer {
         String issueLink = this.issueLinksPerSystem.get(system);
         parseLink = issueLink.replaceFirst(ISSUE_TOKEN, issue);
         if (parseLink.contains(URL_TOKEN)) {
-            String url = this.url.substring(0, this.url.lastIndexOf("/"));
+            String url = "GitHub".equalsIgnoreCase(system)
+                    ? stripTrailingSlash(this.url)
+                    : this.url.substring(0, this.url.lastIndexOf("/"));
             parseLink = parseLink.replaceFirst(URL_TOKEN, url);
         }
 
         return parseLink;
+    }
+
+    /**
+     * The GitHub issue management URL already points at the issue list, so only a trailing slash is dropped.
+     */
+    private static String stripTrailingSlash(String url) {
+        return url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
     }
 }
