@@ -94,6 +94,15 @@ public class AnnouncementMojo extends AbstractAnnouncementMojo {
     private Map<Object, Object> announceParameters;
 
     /**
+     * Whether the build fails when no releases are found in any of the configured issue management systems.
+     * If {@code false}, a warning is logged and no announcement is generated.
+     *
+     * @since 3.0.0-M4
+     */
+    @Parameter(property = "changes.failIfNoReleases", defaultValue = "true")
+    private boolean failIfNoReleases = true;
+
+    /**
      */
     @Parameter(property = "project.artifactId", readonly = true)
     private String artifactId;
@@ -514,8 +523,11 @@ public class AnnouncementMojo extends AbstractAnnouncementMojo {
 
             // Generate the report
             if (releases == null || releases.isEmpty()) {
-                throw new MojoExecutionException(
-                        "No releases found in any of the " + "configured issue management systems.");
+                String message = "No releases found in any of the configured issue management systems.";
+                if (failIfNoReleases) {
+                    throw new MojoExecutionException(message);
+                }
+                getLog().warn(message + " Skipping the announcement generation.");
             } else {
                 doGenerate(releases);
             }
