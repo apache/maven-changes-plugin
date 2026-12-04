@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -129,6 +130,10 @@ public class RestJiraDownloader {
     private String jiraServerId;
 
     private boolean keepSnapshotSuffix;
+
+    private String jiraUrl;
+
+    private String jiraProjectKey;
 
     /** The pattern used to parse dates from the JIRA xml file. */
     protected String jiraDatePattern;
@@ -282,6 +287,14 @@ public class RestJiraDownloader {
         this.jiraUser = thisJiraUser;
     }
 
+    public void setJiraUrl(String jiraUrl) {
+        this.jiraUrl = jiraUrl;
+    }
+
+    public void setJiraProjectKey(String jiraProjectKey) {
+        this.jiraProjectKey = jiraProjectKey;
+    }
+
     public void setJiraServerId(String jiraServerId) {
         this.jiraServerId = jiraServerId;
     }
@@ -356,8 +369,7 @@ public class RestJiraDownloader {
 
     public void doExecute() throws Exception {
 
-        Map<String, String> urlMap =
-                JiraHelper.getJiraUrlAndProjectName(project.getIssueManagement().getUrl());
+        Map<String, String> urlMap = getJiraUrlAndProject();
         String jiraUrl = urlMap.get("url");
         String jiraProject = urlMap.get("project");
 
@@ -367,6 +379,16 @@ public class RestJiraDownloader {
             resolveIds(client, jiraUrl, jiraProject);
             search(client, jiraProject, jiraUrl);
         }
+    }
+
+    Map<String, String> getJiraUrlAndProject() {
+        if (jiraUrl != null && !jiraUrl.isEmpty() && jiraProjectKey != null && !jiraProjectKey.isEmpty()) {
+            Map<String, String> urlMap = new HashMap<>(4);
+            urlMap.put("url", jiraUrl.endsWith("/") ? jiraUrl.substring(0, jiraUrl.length() - 1) : jiraUrl);
+            urlMap.put("project", jiraProjectKey);
+            return urlMap;
+        }
+        return JiraHelper.getJiraUrlAndProjectName(project.getIssueManagement().getUrl());
     }
 
     private void search(CloseableHttpClient client, String jiraProject, String jiraUrl)

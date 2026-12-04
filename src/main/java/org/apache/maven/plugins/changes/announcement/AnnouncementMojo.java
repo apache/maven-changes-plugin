@@ -270,6 +270,24 @@ public class AnnouncementMojo extends AbstractAnnouncementMojo {
     private String jiraPassword;
 
     /**
+     * The base URL of the JIRA server, for example <code>https://issues.example.org</code>. Use it together with
+     * <code>jiraProjectKey</code> when the issue management URL has no <code>/browse/PROJECT</code> form. Both
+     * parameters must be set; otherwise the issue management URL is parsed.
+     *
+     * @since 3.0.0-M4
+     */
+    @Parameter(property = "changes.jiraUrl")
+    private String jiraUrl;
+
+    /**
+     * The key of the JIRA project, for example <code>ABC</code>. See <code>jiraUrl</code>.
+     *
+     * @since 3.0.0-M4
+     */
+    @Parameter(property = "changes.jiraProjectKey")
+    private String jiraProjectKey;
+
+    /**
      * Defines the JIRA username for authentication into a private JIRA installation.
      *
      * @since 2.1
@@ -691,6 +709,8 @@ public class AnnouncementMojo extends AbstractAnnouncementMojo {
         jiraDownloader.setFilter(filter);
 
         jiraDownloader.setJiraServerId(jiraServerId);
+        jiraDownloader.setJiraUrl(jiraUrl);
+        jiraDownloader.setJiraProjectKey(jiraProjectKey);
         if (jiraUser != null) {
             jiraDownloader.setJiraUser(jiraUser);
             jiraDownloader.setJiraPassword(jiraPassword);

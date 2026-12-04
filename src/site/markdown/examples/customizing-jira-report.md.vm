@@ -30,6 +30,11 @@ The `jira-changes` report reads issues through the JIRA REST API. See the [goal 
 for all parameters. For a private JIRA instance, put the credentials in a `<server>` of your `settings.xml` and refer
 to it with `<jiraServerId>`.
 
+By default the JIRA server and project are taken from `<issueManagement><url>`, which must look like
+`https://issues.example.org/browse/ABC`. If your URL has a different form, set `<jiraUrl>` (the JIRA base URL) and
+`<jiraProjectKey>` (the project key) in the plugin configuration. Both must be set; the issue management URL is
+then not parsed.
+
 Selecting version(s)
 --------------------
 
