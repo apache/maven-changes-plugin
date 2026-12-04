@@ -128,9 +128,9 @@ public class AnnouncementMailMojo extends AbstractAnnouncementMojo {
     private MavenProject project;
 
     /**
-     * Smtp Server.
+     * Smtp Server. Checked when the goal runs, not by the plugin descriptor, see {@code toAddresses}.
      */
-    @Parameter(property = "changes.smtpHost", required = true)
+    @Parameter(property = "changes.smtpHost")
     private String smtpHost;
 
     /**
@@ -190,8 +190,10 @@ public class AnnouncementMailMojo extends AbstractAnnouncementMojo {
 
     /**
      * Recipient email address.
+     * This parameter is not marked as required in the plugin descriptor, so that the goal can be skipped in modules
+     * where it is not configured (see {@code runOnlyAtExecutionRoot}); it is checked when the goal runs.
      */
-    @Parameter(required = true)
+    @Parameter
     private List<Object> toAddresses;
 
     /**
@@ -225,6 +227,15 @@ public class AnnouncementMailMojo extends AbstractAnnouncementMojo {
         if (runOnlyAtExecutionRoot && !isThisTheExecutionRoot()) {
             getLog().info("Skipping the announcement mail in this project because it's not the Execution Root");
         } else {
+            if (smtpHost == null || smtpHost.trim().isEmpty()) {
+                throw new MojoExecutionException(
+                        "The parameter 'smtpHost' is required for the announcement-mail goal.");
+            }
+            if (toAddresses == null || toAddresses.isEmpty()) {
+                throw new MojoExecutionException(
+                        "The parameter 'toAddresses' is required for the announcement-mail goal.");
+            }
+
             File file = new File(announcementDirectory, announcementFile);
 
             ConsoleLogger logger = new ConsoleLogger(Logger.LEVEL_INFO, "base");
