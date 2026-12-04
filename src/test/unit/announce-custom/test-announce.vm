@@ -18,3 +18,4 @@ The ${developmentTeam} is pleased to announce the ${finalName} release!
 
 ${introduction}
 
+Document: ${documentTitle} by ${documentAuthor} <${documentAuthorEmail}>

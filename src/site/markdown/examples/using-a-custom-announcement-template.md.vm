@@ -81,6 +81,9 @@ Here's a list of the variables that you have at your disposal, when creating you
 |finalName|String|2.0|The name of the artifact to be used in the announcement. **Default value is**: `${esc.d}{project.build.finalName}`.|
 |urlDownload|String|2.0|URL where the artifact can be downloaded. No default value.|
 |announceParameters|Map|2.1|A Map of custom parameters that can be specified in the plugin's configuration.|
+|documentTitle*|String|3.0.0|The `title` from the `properties` of the changes.xml file. Empty if there is none.|
+|documentAuthor*|String|3.0.0|The `author` from the `properties` of the changes.xml file. Empty if there is none.|
+|documentAuthorEmail*|String|3.0.0|The `email` attribute of the `author` in the `properties` of the changes.xml file. Empty if there is none.|
 [Variables marked with \* are read-only.]
 
 Each `Release` also has a set of variables:

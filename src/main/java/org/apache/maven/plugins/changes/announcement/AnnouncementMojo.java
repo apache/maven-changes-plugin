@@ -457,6 +457,7 @@ public class AnnouncementMojo extends AbstractAnnouncementMojo {
             if (issueManagementSystems.contains(CHANGES_XML)) {
                 if (getXmlPath().exists()) {
                     ChangesXML changesXML = new ChangesXML(getXmlPath(), getLog());
+                    xml = changesXML;
                     List<Release> changesReleases = changesXML.getReleaseList();
                     releases = ReleaseUtils.mergeReleases(null, changesReleases);
                     getLog().info("Including issues from file " + getXmlPath() + " in announcement...");
@@ -569,6 +570,11 @@ public class AnnouncementMojo extends AbstractAnnouncementMojo {
             context.put("urlDownload", getUrlDownload());
 
             context.put("project", project);
+
+            // document properties of changes.xml, empty when absent so templates never see an unresolved reference
+            context.put("documentTitle", xml == null || xml.getTitle() == null ? "" : xml.getTitle());
+            context.put("documentAuthor", xml == null || xml.getAuthor() == null ? "" : xml.getAuthor());
+            context.put("documentAuthorEmail", xml == null || xml.getAuthorEmail() == null ? "" : xml.getAuthorEmail());
 
             if (announceParameters == null) {
                 // empty Map to prevent NPE in velocity execution
