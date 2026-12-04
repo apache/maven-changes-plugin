@@ -172,7 +172,8 @@ public final class JiraHelper {
                 urlMap.put("project", project);
             }
         } else {
-            throw new IllegalArgumentException("Invalid browse URL");
+            throw new IllegalArgumentException("Invalid browse URL: " + issueManagementUrl
+                    + " (expected http(s)://host/browse/PROJECT; or set jiraUrl and jiraProjectKey)");
         }
 
         return urlMap;

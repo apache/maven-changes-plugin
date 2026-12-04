@@ -132,6 +132,24 @@ public class JiraChangesReport extends AbstractChangesReport {
     private String jiraDatePattern;
 
     /**
+     * The base URL of the JIRA server, for example <code>https://issues.example.org</code>. Use it together with
+     * <code>jiraProjectKey</code> when the issue management URL has no <code>/browse/PROJECT</code> form. Both
+     * parameters must be set; otherwise the issue management URL is parsed.
+     *
+     * @since 3.0.0-M4
+     */
+    @Parameter(property = "changes.jiraUrl")
+    private String jiraUrl;
+
+    /**
+     * The key of the JIRA project, for example <code>ABC</code>. See <code>jiraUrl</code>.
+     *
+     * @since 3.0.0-M4
+     */
+    @Parameter(property = "changes.jiraProjectKey")
+    private String jiraProjectKey;
+
+    /**
      * Defines the JIRA password for authentication into a private JIRA installation.
      */
     @Parameter
@@ -441,6 +459,9 @@ public class JiraChangesReport extends AbstractChangesReport {
         issueDownloader.setJiraDatePattern(jiraDatePattern);
 
         issueDownloader.setJiraServerId(jiraServerId);
+
+        issueDownloader.setJiraUrl(jiraUrl);
+        issueDownloader.setJiraProjectKey(jiraProjectKey);
 
         if (jiraUser != null) {
             issueDownloader.setJiraUser(jiraUser);

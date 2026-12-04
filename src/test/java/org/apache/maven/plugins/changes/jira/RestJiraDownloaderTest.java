@@ -91,4 +91,26 @@ class RestJiraDownloaderTest {
         downloader.warnIfTruncated(complete, complete.get("issues"));
         assertEquals(1, warnings.size());
     }
+
+    @Test
+    void explicitUrlAndProjectKeySkipIssueManagementParsing() {
+        RestJiraDownloader downloader = new RestJiraDownloader();
+        downloader.setJiraUrl("https://issues.example.org/");
+        downloader.setJiraProjectKey("ABC");
+
+        // no MavenProject is set: parsing the issue management URL would fail
+        java.util.Map<String, String> map = downloader.getJiraUrlAndProject();
+
+        assertEquals("https://issues.example.org", map.get("url"));
+        assertEquals("ABC", map.get("project"));
+    }
+
+    @Test
+    void invalidBrowseUrlIsReportedInMessage() {
+        IllegalArgumentException e = assertThrows(
+                IllegalArgumentException.class,
+                () -> JiraHelper.getJiraUrlAndProjectName("https://issues.example.org/jira?jql=x"));
+
+        assertTrue(e.getMessage().contains("https://issues.example.org/jira?jql=x"), e.getMessage());
+    }
 }
