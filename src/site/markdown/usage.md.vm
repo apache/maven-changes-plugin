@@ -38,9 +38,9 @@ Create a `changes.xml` file in the `src/changes/` directory. Here's an example o
 the syntax:
 
 ```xml
-<document xmlns="http://maven.apache.org/changes/2.0.0"
+<document xmlns="http://maven.apache.org/changes/2.1.0"
           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-          xsi:schemaLocation="http://maven.apache.org/changes/2.0.0 https://maven.apache.org/xsd/changes-2.0.0.xsd">
+          xsi:schemaLocation="http://maven.apache.org/changes/2.1.0 https://maven.apache.org/xsd/changes-2.1.0.xsd">
   <properties>
     <title>Changes Tester Project</title>
     <author email="jsmith@example.com">John Smith</author>
@@ -56,7 +56,7 @@ the syntax:
       <action dev="jsmith" type="remove" due-to="Jane Roe, Joe Bloggs" due-to-email="jane@example.com, joe@example.com">
         Deleted the erroneous code.
       </action>
-      <action dev="jsmith" type="update" fixed-issues="PROJ-12,PROJ-13">
+      <action dev="jsmith" type="update" scope="announcement" fixed-issues="PROJ-12,PROJ-13">
         Updated the default announcement template.
       </action>
     </release>
@@ -71,7 +71,9 @@ the syntax:
 ```
 
 See the [Changes Reference](./changes.html) for details regarding the `<release>` and `<action>` elements and their
-attributes. The supported action types are `add`, `fix`, `update` and `remove`.
+attributes. The supported action types are `add`, `fix`, `update` and `remove`. The optional `scope` attribute (schema
+2.1.0 and later) names the part of the project a change affects; the report shows it in front of the action text, as
+in `announcement: Updated the default announcement template.`
 
 To generate the Changes Report, insert the Changes Plugin in the `<reporting>` section of your project's `pom.xml`
 

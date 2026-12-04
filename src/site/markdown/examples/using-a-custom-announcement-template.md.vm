@@ -158,6 +158,7 @@ Finally each `Action` has the following variables:
 |dueTo*|String|2.0|If this was a contribution from a non-committer, the name of that person.|
 |dueToEmail*|String|2.0|If this was a contribution from a non-committer, the e-mail address of that person.|
 |issue*|String|2.0|The key of the issue in your issue tracking system.|
+|scope*|String|3.0.0|The optional scope of the change, for example a module name. `null` if not set.|
 |type*|String|2.0|What kind of change was this.|
 |dueTos*|List|3.0|Collection of parsed dueTo and dueToEmail. Each item has variable name and email.|
 |fixedIssues*|List|3.0|Collection of fixed issues.|

@@ -97,7 +97,7 @@ can check out the project from our [source repository](./scm.html) and find more
 
 ### changes.xml - schema changes
 
-- Update the schema in your `changes.xml` to `2.0.0`; see [Using the XML Schema](./using-changes-xsd.html).
+- Update the schema in your `changes.xml` to `2.0.0` or later (`2.1.0` adds the optional `scope` attribute of `action`); see [Using the XML Schema](./using-changes-xsd.html).
 - The element `action/dueto` was removed. Put its data into the `due-to` and `due-to-email` attributes of the
   `action` element, which accept comma-separated lists.
 - The element `action/fixedIssues` was changed to the attribute `fixed-issues` of the `action` element, which also
