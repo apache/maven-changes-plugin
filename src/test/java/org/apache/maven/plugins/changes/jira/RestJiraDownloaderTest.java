@@ -306,4 +306,18 @@ class RestJiraDownloaderTest {
 
         assertTrue(e.getMessage().contains("https://issues.example.org/jira?jql=x"), e.getMessage());
     }
+
+    @Test
+    void nonProxyHostsBypassOnlyMatchingHosts() {
+        assertTrue(RestJiraDownloader.isNonProxyHost("jira.example.com", "jira.example.com"));
+        assertTrue(RestJiraDownloader.isNonProxyHost("JIRA.Example.com", "localhost|jira.example.COM"));
+        assertTrue(RestJiraDownloader.isNonProxyHost("jira.example.com", "*.example.com|localhost"));
+        assertTrue(RestJiraDownloader.isNonProxyHost("jira.example.com", "jira.*"));
+        // a list naming only other hosts must not disable the proxy
+        assertFalse(RestJiraDownloader.isNonProxyHost("jira.example.com", "localhost|127.0.0.1"));
+        assertFalse(RestJiraDownloader.isNonProxyHost("jira.example.com", "*.example.org"));
+        assertFalse(RestJiraDownloader.isNonProxyHost("jira.example.com", "example.com"));
+        assertFalse(RestJiraDownloader.isNonProxyHost("jira.example.com", ""));
+        assertFalse(RestJiraDownloader.isNonProxyHost("jira.example.com", null));
+    }
 }
