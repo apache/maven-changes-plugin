@@ -61,6 +61,58 @@ Creating Your Template
 Next you want to create your own template. A wise thing is to start with the default one that is included in the plugin. You can find it in the source repository:
 [announcement.vm](https://github.com/apache/maven-changes-plugin/blob/master/src/main/resources/org/apache/maven/plugins/changes/announcement/announcement.vm). It will provide you with examples on how to iterate over the actions of a release among other things.
 
+Sending an HTML Announcement
+----------------------------
+
+The default template produces plain text. To mail an HTML announcement, use a template like the following and set
+`mailContentType` to `text/html` for the `announcement-mail` goal. It uses the same variables as the default
+`announcement.vm`.
+
+```xml
+<configuration>
+  <template>announcement-html.vm</template>
+  <templateDirectory>src/announcement</templateDirectory>
+  <mailContentType>text/html</mailContentType>
+</configuration>
+```
+
+```html
+#[[<html>
+<body>
+<p>The ${developmentTeam} is pleased to announce the ${finalName} release!</p>
+<p>${introduction}</p>
+#if ($release.getActions().size() == 0)
+<p>No changes defined in this version.</p>
+#else
+<p>Changes in this version include:</p>
+#foreach ($type in [ 'add', 'fix', 'update', 'remove' ])
+#if ($release.getActions($type).size() != 0)
+#if ($type == 'add')
+<h3>New features</h3>
+#elseif ($type == 'fix')
+<h3>Fixed bugs</h3>
+#elseif ($type == 'update')
+<h3>Changes</h3>
+#else
+<h3>Removed</h3>
+#end
+<ul>
+#foreach ($actionItem in $release.getActions($type))
+<li>$actionItem.getAction()#if ($actionItem.getIssue()) Issue: $actionItem.getIssue().#end#if ($actionItem.getDueTo()) Thanks to $actionItem.getDueTo().#end</li>
+#end
+</ul>
+#end
+#end
+#end
+#if ($urlDownload)
+<p>For a manual installation, you can download the ${finalName} here:<br/>
+<a href="${urlDownload}">${urlDownload}</a></p>
+#end
+<p>Have fun!<br/>-${developmentTeam}</p>
+</body>
+</html>]]#
+```
+
 Available Variables
 -------------------
 
