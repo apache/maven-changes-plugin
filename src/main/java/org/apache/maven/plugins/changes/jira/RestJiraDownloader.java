@@ -414,7 +414,17 @@ public class RestJiraDownloader {
             assertIsObject(issueTree);
             JsonNode issuesNode = issueTree.get("issues");
             assertIsArray(issuesNode);
+            warnIfTruncated(issueTree, issuesNode);
             buildIssues(issuesNode, jiraUrl);
+        }
+    }
+
+    void warnIfTruncated(JsonNode issueTree, JsonNode issuesNode) {
+        JsonNode total = issueTree.get("total");
+        if (isNotNullNode(total) && total.asInt() > issuesNode.size()) {
+            getLog().warn(String.format(
+                    "JIRA found %d issues but only %d were returned. Increase maxEntries to include all of them.",
+                    total.asInt(), issuesNode.size()));
         }
     }
 

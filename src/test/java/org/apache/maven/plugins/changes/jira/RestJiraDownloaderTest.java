@@ -18,6 +18,9 @@
  */
 package org.apache.maven.plugins.changes.jira;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.hc.core5.http.ClassicHttpResponse;
 import org.apache.maven.plugin.MojoExecutionException;
@@ -65,5 +68,27 @@ class RestJiraDownloaderTest {
             downloader.resolveList(target, null, "status", all, "http://localhost/rest/api/2/status");
             assertTrue(target.isEmpty(), all);
         }
+    }
+
+    @Test
+    void warnsWhenTotalExceedsReturnedIssues() throws Exception {
+        List<String> warnings = new ArrayList<>();
+        RestJiraDownloader downloader = new RestJiraDownloader();
+        downloader.setLog(new org.apache.maven.plugin.logging.SystemStreamLog() {
+            @Override
+            public void warn(CharSequence content) {
+                warnings.add(content.toString());
+            }
+        });
+        ObjectMapper mapper = new ObjectMapper();
+
+        com.fasterxml.jackson.databind.JsonNode truncated = mapper.readTree("{\"total\":5,\"issues\":[{},{}]}");
+        downloader.warnIfTruncated(truncated, truncated.get("issues"));
+        assertEquals(1, warnings.size());
+        assertTrue(warnings.get(0).contains("5") && warnings.get(0).contains("maxEntries"), warnings.get(0));
+
+        com.fasterxml.jackson.databind.JsonNode complete = mapper.readTree("{\"total\":2,\"issues\":[{},{}]}");
+        downloader.warnIfTruncated(complete, complete.get("issues"));
+        assertEquals(1, warnings.size());
     }
 }
