@@ -35,7 +35,7 @@ under the License.
     </menu>
     <menu name="Reference">
       <item name="changes.xml" href="changes.html"/>
-      <item name="changes.xsd" href="xsd/changes-2.0.0.xsd"/>
+      <item name="changes.xsd" href="xsd/changes-2.1.0.xsd"/>
     </menu>
     <menu name="Examples">
       <item name="Alternate Location for the changes.xml File" href="examples/alternate-changes-xml-location.html"/>

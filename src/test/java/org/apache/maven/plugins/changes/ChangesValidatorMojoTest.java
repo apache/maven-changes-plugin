@@ -95,4 +95,22 @@ public class ChangesValidatorMojoTest {
         verify(log).warn("validation errors: ");
         verify(log).info(contains("skip previous validation errors due to failOnError=false."));
     }
+
+    @InjectMojo(goal = "changes-validate", pom = "src/test/unit/plugin-config.xml")
+    @MojoParameter(name = "changesXsdVersion", value = "2.1.0")
+    @MojoParameter(name = "xmlPath", value = "src/test/unit/scope/scoped-changes.xml")
+    @MojoParameter(name = "failOnError", value = "true")
+    @Test
+    public void testScopeValidatesAgainst210(ChangesValidatorMojo mojo) throws Exception {
+        mojo.execute();
+    }
+
+    @InjectMojo(goal = "changes-validate", pom = "src/test/unit/plugin-config.xml")
+    @MojoParameter(name = "changesXsdVersion", value = "2.0.0")
+    @MojoParameter(name = "xmlPath", value = "src/test/unit/scope/scoped-changes.xml")
+    @MojoParameter(name = "failOnError", value = "true")
+    @Test
+    public void testScopeIsNotValidAgainst200(ChangesValidatorMojo mojo) {
+        assertThrows(MojoExecutionException.class, mojo::execute);
+    }
 }

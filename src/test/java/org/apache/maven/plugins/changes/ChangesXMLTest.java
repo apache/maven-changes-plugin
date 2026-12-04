@@ -86,4 +86,13 @@ public class ChangesXMLTest {
             assertEquals("An error occurred when parsing the changes.xml file", e.getMessage());
         }
     }
+
+    @Test
+    public void testReadsScopeFrom210File() {
+        ChangesXML changesXML =
+                new ChangesXML(new File(getBasedir() + "/src/test/unit/scope/scoped-changes.xml"), new SilentLog());
+        List<Action> actions = changesXML.getReleaseList().get(0).getActions();
+        assertEquals("core", actions.get(0).getScope());
+        assertEquals(null, actions.get(1).getScope());
+    }
 }

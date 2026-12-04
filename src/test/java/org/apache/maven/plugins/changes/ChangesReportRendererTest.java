@@ -192,4 +192,12 @@ public class ChangesReportRendererTest {
         assertTrue(html.contains("jruiz"), html);
         assertTrue(log.warnings.isEmpty(), log.warnings.toString());
     }
+
+    @Test
+    public void testScopeIsRenderedAsPrefix() {
+        String html = render("src/test/unit/scope/scoped-changes.xml", null, null, new HashMap<>());
+        assertTrue(html.contains("core: Added a scoped action."), html);
+        assertFalse(html.contains("null:"), html);
+        assertTrue(html.contains("Fixed an unscoped action."), html);
+    }
 }

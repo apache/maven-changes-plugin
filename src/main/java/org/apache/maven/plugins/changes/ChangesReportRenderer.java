@@ -196,6 +196,10 @@ public class ChangesReportRenderer extends AbstractIssuesReportRenderer {
 
         String actionDescription = action.getAction();
 
+        if (StringUtils.isNotBlank(action.getScope())) {
+            text(action.getScope() + ": ");
+        }
+
         if (escapeText || (actionDescription == null || actionDescription.isEmpty())) {
             text(actionDescription);
         } else {
