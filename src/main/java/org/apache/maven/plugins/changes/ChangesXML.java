@@ -84,7 +84,7 @@ public class ChangesXML {
             if (properties != null) {
                 if (properties.getAuthor() != null) {
                     this.author = properties.getAuthor().getName();
-                    this.authorEmail = properties.getAuthor().getName();
+                    this.authorEmail = properties.getAuthor().getAuthorEmail();
                 }
                 this.title = properties.getTitle();
             }

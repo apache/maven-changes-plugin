@@ -48,6 +48,8 @@ public class ChangesXMLTest {
         ChangesXML changesXML = new ChangesXML(changesFile, new SilentLog());
         assertNotNull(changesXML.getChangesDocument());
         assertEquals("Changes report Project", changesXML.getTitle());
+        assertEquals("Mr Zloug", changesXML.getAuthor());
+        assertEquals("zloug@toto.com", changesXML.getAuthorEmail());
 
         List<Release> releases = changesXML.getReleaseList();
         assertEquals(3, releases.size());
