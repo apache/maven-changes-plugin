@@ -67,6 +67,8 @@ class RestJiraDownloaderTest {
     void startServer() throws IOException {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/", exchange -> {
+            // the JDK 8 HttpServer drops kept-alive connections after a bodiless response
+            exchange.getResponseHeaders().add("Connection", "close");
             paths.add(exchange.getRequestURI().getPath());
             authorizationHeaders.add(exchange.getRequestHeaders().getFirst("Authorization"));
             String path = exchange.getRequestURI().getPath();
@@ -188,6 +190,8 @@ class RestJiraDownloaderTest {
         List<String> otherPaths = Collections.synchronizedList(new ArrayList<>());
         HttpServer other = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         other.createContext("/", exchange -> {
+            // the JDK 8 HttpServer drops kept-alive connections after a bodiless response
+            exchange.getResponseHeaders().add("Connection", "close");
             otherPaths.add(exchange.getRequestURI().getPath());
             otherHeaders.add(exchange.getRequestHeaders().getFirst("Authorization"));
             byte[] bytes = "{}".getBytes(StandardCharsets.UTF_8);
