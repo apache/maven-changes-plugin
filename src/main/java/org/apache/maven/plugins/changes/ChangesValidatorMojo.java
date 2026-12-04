@@ -19,14 +19,20 @@
 package org.apache.maven.plugins.changes;
 
 import javax.inject.Inject;
+import javax.xml.stream.XMLInputFactory;
+import javax.xml.stream.XMLStreamConstants;
+import javax.xml.stream.XMLStreamReader;
 
 import java.io.File;
+import java.io.InputStream;
+import java.nio.file.Files;
 import java.util.List;
 
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugins.annotations.Mojo;
 import org.apache.maven.plugins.annotations.Parameter;
 import org.apache.maven.plugins.changes.schema.ChangesSchemaValidator;
+import org.apache.maven.plugins.changes.schema.DefaultChangesSchemaValidator;
 import org.apache.maven.plugins.changes.schema.SchemaValidatorException;
 import org.apache.maven.plugins.changes.schema.XmlValidationHandler;
 import org.xml.sax.SAXParseException;
@@ -42,9 +48,12 @@ import org.xml.sax.SAXParseException;
 public class ChangesValidatorMojo extends AbstractChangesMojo {
 
     /**
-     * The changes xsd version.
+     * The changes xsd version to validate against, for example <code>2.0.0</code> or <code>2.1.0</code>. If not set,
+     * the version is taken from the namespace of the root element
+     * (<code>http://maven.apache.org/changes/&lt;version&gt;</code>), falling back to <code>2.0.0</code> when the
+     * file declares no namespace or a version this plugin does not bundle.
      */
-    @Parameter(property = "changes.xsdVersion", defaultValue = "2.0.0")
+    @Parameter(property = "changes.xsdVersion")
     private String changesXsdVersion;
 
     /**
@@ -58,6 +67,10 @@ public class ChangesValidatorMojo extends AbstractChangesMojo {
      */
     @Parameter(property = "changes.xmlPath", defaultValue = "src/changes/changes.xml")
     private File xmlPath;
+
+    private static final String NAMESPACE_PREFIX = "http://maven.apache.org/changes/";
+
+    private static final String DEFAULT_XSD_VERSION = "2.0.0";
 
     private ChangesSchemaValidator changesSchemaValidator;
 
@@ -81,8 +94,9 @@ public class ChangesValidatorMojo extends AbstractChangesMojo {
             }
 
             try {
+                String xsdVersion = changesXsdVersion != null ? changesXsdVersion : detectXsdVersion();
                 XmlValidationHandler xmlValidationHandler =
-                        changesSchemaValidator.validateXmlWithSchema(xmlPath, changesXsdVersion, failOnError);
+                        changesSchemaValidator.validateXmlWithSchema(xmlPath, xsdVersion, failOnError);
                 boolean hasErrors = !xmlValidationHandler.getErrors().isEmpty();
                 if (hasErrors) {
                     logSchemaValidation(xmlValidationHandler.getErrors());
@@ -100,6 +114,42 @@ public class ChangesValidatorMojo extends AbstractChangesMojo {
                 }
             }
         }
+    }
+
+    private String detectXsdVersion() {
+        String namespace = null;
+        try (InputStream in = Files.newInputStream(xmlPath.toPath())) {
+            XMLInputFactory factory = XMLInputFactory.newFactory();
+            factory.setProperty(XMLInputFactory.SUPPORT_DTD, false);
+            factory.setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, false);
+            XMLStreamReader reader = factory.createXMLStreamReader(in);
+            try {
+                while (reader.hasNext()) {
+                    if (reader.next() == XMLStreamConstants.START_ELEMENT) {
+                        namespace = reader.getNamespaceURI();
+                        break;
+                    }
+                }
+            } finally {
+                reader.close();
+            }
+        } catch (Exception e) {
+            getLog().debug("Cannot read the namespace of " + xmlPath + ": " + e.getMessage());
+        }
+
+        if (namespace != null && namespace.startsWith(NAMESPACE_PREFIX)) {
+            String version = namespace.substring(NAMESPACE_PREFIX.length());
+            String schemaPath = DefaultChangesSchemaValidator.CHANGES_SCHEMA_PATH + "changes-" + version + ".xsd";
+            if (Thread.currentThread().getContextClassLoader().getResource(schemaPath) != null) {
+                getLog().debug("Validating against changes.xml schema " + version + " declared by the file.");
+                return version;
+            }
+            getLog().warn("Unknown changes.xml schema version " + version + ", validating against "
+                    + DEFAULT_XSD_VERSION + ".");
+        } else {
+            getLog().debug("No changes.xml namespace found, validating against " + DEFAULT_XSD_VERSION + ".");
+        }
+        return DEFAULT_XSD_VERSION;
     }
 
     private void logSchemaValidation(List<SAXParseException> errors) {

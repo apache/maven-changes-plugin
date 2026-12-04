@@ -113,4 +113,20 @@ public class ChangesValidatorMojoTest {
     public void testScopeIsNotValidAgainst200(ChangesValidatorMojo mojo) {
         assertThrows(MojoExecutionException.class, mojo::execute);
     }
+
+    @InjectMojo(goal = "changes-validate", pom = "src/test/unit/plugin-config.xml")
+    @MojoParameter(name = "xmlPath", value = "src/test/unit/changes.xml")
+    @MojoParameter(name = "failOnError", value = "true")
+    @Test
+    public void testUnsetVersionUsesNamespaceOf200File(ChangesValidatorMojo mojo) throws Exception {
+        mojo.execute();
+    }
+
+    @InjectMojo(goal = "changes-validate", pom = "src/test/unit/plugin-config.xml")
+    @MojoParameter(name = "xmlPath", value = "src/test/unit/scope/scoped-changes.xml")
+    @MojoParameter(name = "failOnError", value = "true")
+    @Test
+    public void testUnsetVersionUsesNamespaceOf210File(ChangesValidatorMojo mojo) throws Exception {
+        mojo.execute();
+    }
 }
