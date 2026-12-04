@@ -29,8 +29,9 @@ under the License.
 The current version of the `changes.xml` schema is 2.1.0, which adds the optional `scope` attribute to `action`. The
 XSD is published at <https://maven.apache.org/xsd/changes-2.1.0.xsd>, and a copy is part of this site:
 [changes-2.1.0.xsd](./xsd/changes-2.1.0.xsd). Files that use version 2.0.0
-([changes-2.0.0.xsd](./xsd/changes-2.0.0.xsd)) are still read and validated; set `changes.xsdVersion` to `2.0.0` to
-validate against it.
+([changes-2.0.0.xsd](./xsd/changes-2.0.0.xsd)) are still read and validated; the `changes-validate` goal picks the schema
+from the namespace of the root element (falling back to 2.0.0 if there is none or it is unknown). Set
+`changes.xsdVersion` to force a version.
 
 Your favorite IDE probably supports validation and/or syntax highlighting for XML files by using XSD schemas. For this to work you need to specify the schema in your `changes.xml` file:
 
