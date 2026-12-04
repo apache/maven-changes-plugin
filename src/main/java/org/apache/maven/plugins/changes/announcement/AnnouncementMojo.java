@@ -819,6 +819,7 @@ public class AnnouncementMojo extends AbstractAnnouncementMojo {
         try {
             GitHubDownloader issueDownloader = new GitHubDownloader(project, includeOpenIssues, true);
 
+            issueDownloader.configureProxy(settings, getLog());
             issueDownloader.configureAuthentication(settingsDecrypter, githubAPIServerId, settings, getLog());
 
             return getReleases(issueDownloader.getIssueList(), new GitHubIssueManagementSystem());

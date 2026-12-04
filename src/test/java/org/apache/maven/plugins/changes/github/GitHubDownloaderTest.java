@@ -18,9 +18,20 @@
  */
 package org.apache.maven.plugins.changes.github;
 
+import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import org.apache.maven.model.IssueManagement;
 import org.apache.maven.plugin.logging.Log;
@@ -41,7 +52,10 @@ import org.kohsuke.github.GHUser;
 import org.mockito.ArgumentCaptor;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -113,6 +127,119 @@ public class GitHubDownloaderTest {
         gitHubDownloader.configureAuthentication(decrypter, "github-server", settings, log);
 
         verify(log).warn("Can't find server id [github-server] configured in settings.xml");
+    }
+
+    @Test
+    public void testResolveProxyFromSettings() {
+        Settings settings = new Settings();
+        settings.addProxy(newProxy("proxy.example.org", 3128, "localhost|*.internal.example.org"));
+
+        java.net.Proxy proxy = GitHubDownloader.resolveProxy(settings, "api.github.com");
+
+        assertEquals(java.net.Proxy.Type.HTTP, proxy.type());
+        assertEquals("proxy.example.org", ((InetSocketAddress) proxy.address()).getHostString());
+        assertEquals(3128, ((InetSocketAddress) proxy.address()).getPort());
+        assertNull(GitHubDownloader.resolveProxy(settings, "git.internal.example.org"));
+        assertNull(GitHubDownloader.resolveProxy(settings, "localhost"));
+        assertNull(GitHubDownloader.resolveProxy(new Settings(), "api.github.com"));
+    }
+
+    @Test
+    public void testNonProxyHostsAreCaseInsensitive() {
+        Settings settings = new Settings();
+        settings.addProxy(newProxy("proxy.example.org", 3128, "LocalHost|*.Internal.Example.org"));
+
+        assertNull(GitHubDownloader.resolveProxy(settings, "localhost"));
+        assertNull(GitHubDownloader.resolveProxy(settings, "GIT.INTERNAL.example.org"));
+    }
+
+    @Test
+    public void testHttpsProxyIsPreferred() {
+        Settings settings = new Settings();
+        settings.addProxy(newProxy("http-proxy.example.org", 3128, null));
+        org.apache.maven.settings.Proxy https = newProxy("https-proxy.example.org", 3129, null);
+        https.setId("https-proxy");
+        https.setProtocol("https");
+        settings.addProxy(https);
+        org.apache.maven.settings.Proxy inactive = newProxy("inactive.example.org", 1, null);
+        inactive.setProtocol("https");
+        inactive.setActive(false);
+        settings.addProxy(inactive);
+
+        java.net.Proxy proxy = GitHubDownloader.resolveProxy(settings, "api.github.com");
+
+        assertEquals("https-proxy.example.org", ((InetSocketAddress) proxy.address()).getHostString());
+        assertEquals(3129, ((InetSocketAddress) proxy.address()).getPort());
+    }
+
+    @Test
+    public void testFirstActiveProxyIsFallback() {
+        Settings settings = new Settings();
+        org.apache.maven.settings.Proxy inactive = newProxy("inactive.example.org", 1, null);
+        inactive.setActive(false);
+        settings.addProxy(inactive);
+        settings.addProxy(newProxy("first.example.org", 3128, null));
+        settings.addProxy(newProxy("second.example.org", 3129, null));
+
+        java.net.Proxy proxy = GitHubDownloader.resolveProxy(settings, "api.github.com");
+
+        assertEquals("first.example.org", ((InetSocketAddress) proxy.address()).getHostString());
+    }
+
+    @Test
+    public void testRequestsGoThroughConfiguredProxy() throws Exception {
+        try (ServerSocket proxyServer = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+            Settings settings = new Settings();
+            settings.addProxy(newProxy("127.0.0.1", proxyServer.getLocalPort(), null));
+            IssueManagement issueManagement = new IssueManagement();
+            issueManagement.setUrl("http://github.example.invalid/owner/repo/issues");
+            GitHubDownloader downloader = newGitHubDownloader(issueManagement);
+            downloader.configureProxy(settings, mock(Log.class));
+
+            ExecutorService executor = Executors.newSingleThreadExecutor();
+            try {
+                Future<String> requestLine = executor.submit(() -> {
+                    try (Socket socket = proxyServer.accept()) {
+                        BufferedReader reader = new BufferedReader(
+                                new InputStreamReader(socket.getInputStream(), StandardCharsets.ISO_8859_1));
+                        String line = reader.readLine();
+                        socket.getOutputStream()
+                                .write("HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\n\r\n"
+                                        .getBytes(StandardCharsets.ISO_8859_1));
+                        return line;
+                    }
+                });
+                assertThrows(IOException.class, downloader::getIssueList);
+                assertTrue(
+                        requestLine.get(10, TimeUnit.SECONDS).contains("http://github.example.invalid"),
+                        "request was not sent to the proxy");
+            } finally {
+                executor.shutdownNow();
+            }
+        }
+    }
+
+    @Test
+    public void testConfiguredGithubHostIsHonoredInNonProxyHosts() throws Exception {
+        Settings settings = new Settings();
+        settings.addProxy(newProxy("proxy.example.org", 3128, "github.com"));
+
+        IssueManagement issueManagement = new IssueManagement();
+        issueManagement.setUrl("https://github.com/owner/repo/issues");
+        GitHubDownloader downloader = newGitHubDownloader(issueManagement);
+
+        assertNull(downloader.configuredProxy(settings));
+    }
+
+    private static org.apache.maven.settings.Proxy newProxy(String host, int port, String nonProxyHosts) {
+        org.apache.maven.settings.Proxy proxy = new org.apache.maven.settings.Proxy();
+        proxy.setId("test-proxy");
+        proxy.setActive(true);
+        proxy.setProtocol("http");
+        proxy.setHost(host);
+        proxy.setPort(port);
+        proxy.setNonProxyHosts(nonProxyHosts);
+        return proxy;
     }
 
     private Server newServer(String id) {
