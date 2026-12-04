@@ -25,11 +25,13 @@ import java.nio.file.Files;
 import org.apache.maven.api.plugin.testing.InjectMojo;
 import org.apache.maven.api.plugin.testing.MojoParameter;
 import org.apache.maven.api.plugin.testing.MojoTest;
+import org.apache.maven.plugin.MojoExecutionException;
 import org.codehaus.plexus.util.FileUtils;
 import org.junit.jupiter.api.Test;
 
 import static org.apache.maven.api.plugin.testing.MojoExtension.getBasedir;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -90,6 +92,31 @@ public class AnnouncementMojoTest {
         assertTrue(result.contains("Test Announcement Custom template"), result);
         assertTrue(result.contains("Document: Changes report Project by Mr Zloug <zloug@toto.com>"), result);
         assertFalse(result.contains("$"), "unresolved velocity reference in: " + result);
+    }
+
+    @InjectMojo(goal = "announcement-generate", pom = "src/test/unit/plugin-config.xml")
+    @MojoParameter(name = "xmlPath", value = "src/test/unit/does-not-exist.xml")
+    @MojoParameter(name = "announcementDirectory", value = "target/test-no-releases")
+    @MojoParameter(name = "version", value = "1.1")
+    @Test
+    public void testNoReleasesFailsByDefault(AnnouncementMojo mojo) {
+        MojoExecutionException error = assertThrows(MojoExecutionException.class, mojo::execute);
+        assertTrue(error.getMessage().contains("No releases found"), error.getMessage());
+    }
+
+    @InjectMojo(goal = "announcement-generate", pom = "src/test/unit/plugin-config.xml")
+    @MojoParameter(name = "xmlPath", value = "src/test/unit/does-not-exist.xml")
+    @MojoParameter(name = "announcementDirectory", value = "target/test-no-releases")
+    @MojoParameter(name = "version", value = "1.1")
+    @MojoParameter(name = "failIfNoReleases", value = "false")
+    @Test
+    public void testNoReleasesSkippedWhenNotFailing(AnnouncementMojo mojo) throws Exception {
+        File dir = new File(getBasedir(), "target/test-no-releases");
+        FileUtils.deleteDirectory(dir);
+
+        mojo.execute();
+
+        assertFalse(dir.exists() && dir.list().length > 0, "no announcement must be generated");
     }
 
     private File prepareAnnouncementDirectory() throws IOException {
