@@ -26,12 +26,12 @@ import java.nio.charset.StandardCharsets;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Base64;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 import com.fasterxml.jackson.core.JsonFactory;
 import com.fasterxml.jackson.core.JsonGenerator;
@@ -854,6 +854,35 @@ public class RestJiraDownloader {
         return "https".equalsIgnoreCase(scheme) ? 443 : 80;
     }
 
+    /**
+     * Tells whether a host matches one of the <code>|</code> separated patterns of a <code>nonProxyHosts</code>
+     * setting. Matching ignores case, and <code>*</code> matches any characters, as in the JDK.
+     */
+    static boolean isNonProxyHost(String host, String nonProxyHosts) {
+        if (host == null || nonProxyHosts == null) {
+            return false;
+        }
+        for (String pattern : nonProxyHosts.split("\\|")) {
+            pattern = pattern.trim();
+            if (pattern.isEmpty()) {
+                continue;
+            }
+            StringBuilder regex = new StringBuilder();
+            for (String part : pattern.split("\\*", -1)) {
+                if (regex.length() > 0) {
+                    regex.append(".*");
+                }
+                regex.append(Pattern.quote(part));
+            }
+            if (Pattern.compile(regex.toString(), Pattern.CASE_INSENSITIVE)
+                    .matcher(host)
+                    .matches()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private Proxy getProxy(String jiraUrl) {
         Proxy proxy = settings.getActiveProxy();
         if (proxy != null) {
@@ -869,9 +898,7 @@ public class RestJiraDownloader {
 
         if (proxy != null && proxy.getNonProxyHosts() != null) {
             URI jiraUri = URI.create(jiraUrl);
-            boolean nonProxy = Arrays.stream(proxy.getNonProxyHosts().split("\\|"))
-                    .anyMatch(host -> !host.equalsIgnoreCase(jiraUri.getHost()));
-            if (nonProxy) {
+            if (isNonProxyHost(jiraUri.getHost(), proxy.getNonProxyHosts())) {
                 return null;
             }
         }
