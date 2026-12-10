@@ -18,17 +18,8 @@
  */
 package org.apache.maven.plugins.changes.jira;
 
-import java.io.IOException;
-import java.text.NumberFormat;
-import java.text.ParsePosition;
 import java.util.HashMap;
 import java.util.Map;
-
-import org.apache.hc.client5.http.classic.HttpClient;
-import org.apache.hc.client5.http.classic.methods.HttpGet;
-import org.apache.hc.core5.http.HttpEntity;
-import org.apache.hc.core5.http.io.entity.EntityUtils;
-import org.apache.maven.plugin.logging.Log;
 
 /**
  * A helper class with common JIRA related functionality.
@@ -37,8 +28,6 @@ import org.apache.maven.plugin.logging.Log;
  * @version $Id$
  */
 public final class JiraHelper {
-    private static final String PID = "?pid="; // MCHANGES-281 addd ?
-
     /**
      * Parse out the base URL for JIRA and the JIRA project id from the issue management URL.
      *
@@ -85,56 +74,6 @@ public final class JiraHelper {
         urlMap.put("id", id);
 
         return urlMap;
-    }
-
-    /**
-     * Try to get a JIRA pid from the issue management URL.
-     *
-     * @param log used to tell the user what happened
-     * @param issueManagementUrl the URL to the issue management system
-     * @param client the client used to connect to JIRA
-     * @return the JIRA id for the project, or null if it can't be found
-     */
-    public static String getPidFromJira(Log log, String issueManagementUrl, HttpClient client) {
-        String jiraId = null;
-        HttpGet request = new HttpGet(issueManagementUrl);
-
-        String projectPage;
-        try {
-            projectPage = client.execute(request, response -> {
-                log.debug("Successfully reached JIRA.");
-                HttpEntity entity = response.getEntity();
-                if (entity != null) {
-                    return EntityUtils.toString(entity);
-                }
-                if (log.isDebugEnabled()) {
-                    log.error("Unable to read the JIRA project page");
-                }
-                return null;
-            });
-            if (projectPage == null) {
-                return null;
-            }
-        } catch (IOException e) {
-            if (log.isDebugEnabled()) {
-                log.error("Unable to reach the JIRA project page:", e);
-            } else {
-                log.error("Unable to reach the JIRA project page. Cause is: " + e.getLocalizedMessage());
-            }
-            return null;
-        }
-
-        int pidIndex = projectPage.indexOf(PID);
-
-        if (pidIndex == -1) {
-            log.error("Unable to extract a JIRA pid from the page at the url " + issueManagementUrl);
-        } else {
-            NumberFormat nf = NumberFormat.getInstance();
-            Number pidNumber = nf.parse(projectPage, new ParsePosition(pidIndex + PID.length()));
-            jiraId = Integer.toString(pidNumber.intValue());
-            log.debug("Found the pid " + jiraId + " at " + issueManagementUrl);
-        }
-        return jiraId;
     }
 
     private JiraHelper() {
