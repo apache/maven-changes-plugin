@@ -21,6 +21,7 @@ package org.apache.maven.plugins.changes.jira;
 import javax.inject.Inject;
 
 import java.io.File;
+import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 
 import org.apache.commons.io.FileUtils;
@@ -103,7 +104,8 @@ public class JiraUnicodeTestCase {
 
         mojo.execute();
 
-        String reportHtml = FileUtils.readFileToString(new File(outputDir, "jira-changes.html"), "utf-8");
+        String reportHtml =
+                FileUtils.readFileToString(new File(outputDir, "jira-changes.html"), StandardCharsets.UTF_8);
         int turtleIndex = reportHtml.indexOf(TEST_TURTLES);
         assertTrue(turtleIndex >= 0);
     }
