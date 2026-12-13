@@ -22,12 +22,12 @@ import javax.mail.internet.AddressException;
 import javax.mail.internet.InternetAddress;
 
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStreamReader;
-import java.io.UnsupportedEncodingException;
 import java.nio.charset.Charset;
+import java.nio.file.AccessDeniedException;
+import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.util.List;
 
 import org.apache.maven.model.Developer;
@@ -332,13 +332,20 @@ public class AnnouncementMailMojo extends AbstractAnnouncementMojo {
                         + "', i.e. build is platform dependent!");
             }
 
-            try (InputStreamReader reader = new InputStreamReader(new FileInputStream(file), templateEncoding)) {
+            Charset charset;
+            try {
+                charset = Charset.forName(templateEncoding);
+            } catch (IllegalArgumentException e) {
+                throw new MojoExecutionException("Unsupported encoding: '" + templateEncoding + "'");
+            }
+
+            try (InputStreamReader reader = new InputStreamReader(Files.newInputStream(file.toPath()), charset)) {
                 return IOUtil.toString(reader);
             }
-        } catch (FileNotFoundException fnfe) {
-            throw new MojoExecutionException("File not found. " + file);
-        } catch (UnsupportedEncodingException uee) {
-            throw new MojoExecutionException("Unsupported encoding: '" + templateEncoding + "'");
+        } catch (NoSuchFileException e) {
+            throw new MojoExecutionException("No such file: " + file);
+        } catch (AccessDeniedException e) {
+            throw new MojoExecutionException("Access denied: " + file);
         } catch (IOException ioe) {
             throw new MojoExecutionException("Failed to read the announcement file.", ioe);
         }

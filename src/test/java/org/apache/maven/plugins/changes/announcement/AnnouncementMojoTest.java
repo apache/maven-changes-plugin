@@ -20,6 +20,7 @@ package org.apache.maven.plugins.changes.announcement;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 
 import org.apache.maven.api.plugin.testing.InjectMojo;
@@ -87,7 +88,8 @@ public class AnnouncementMojoTest {
 
         mojo.execute();
 
-        String result = new String(Files.readAllBytes(dir.toPath().resolve("test-announce.vm")), "UTF-8");
+        String result =
+                new String(Files.readAllBytes(dir.toPath().resolve("test-announce.vm")), StandardCharsets.UTF_8);
         assertTrue(result.contains("maven-changes-plugin-test-1.1 release"), result);
         assertTrue(result.contains("Test Announcement Custom template"), result);
         assertTrue(result.contains("Document: Changes report Project by Mr Zloug <zloug@toto.com>"), result);

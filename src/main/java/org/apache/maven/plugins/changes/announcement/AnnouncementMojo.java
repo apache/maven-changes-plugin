@@ -21,11 +21,14 @@ package org.apache.maven.plugins.changes.announcement;
 import javax.inject.Inject;
 
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.io.Writer;
 import java.nio.charset.Charset;
+import java.nio.file.AccessDeniedException;
+import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -710,7 +713,8 @@ public class AnnouncementMojo extends AbstractAnnouncementMojo {
             getLog().warn("File encoding has not been set, using platform encoding " + templateEncoding
                     + "; build is platform dependent!");
         }
-        try (Writer writer = new OutputStreamWriter(new FileOutputStream(f), templateEncoding)) {
+        try (OutputStream out = Files.newOutputStream(f.toPath());
+                Writer writer = new OutputStreamWriter(out, templateEncoding)) {
             Template velocityTemplate = engine.getTemplate(templateDirectory + "/" + template, templateEncoding);
             velocityTemplate.merge(context, writer);
             getLog().info("Created template " + f);
@@ -719,6 +723,10 @@ public class AnnouncementMojo extends AbstractAnnouncementMojo {
                     "Template not found. ( " + templateDirectory + "/" + template + " )", ex);
         } catch (VelocityException ve) {
             throw ve;
+        } catch (NoSuchFileException e) {
+            throw new MojoExecutionException("No such file: " + f, e);
+        } catch (AccessDeniedException e) {
+            throw new MojoExecutionException("Access denied: " + f, e);
         } catch (RuntimeException | IOException e) {
             throw new MojoExecutionException(
                     "Failed to process announcement template '" + templateDirectory + "/" + template + "': " + e, e);

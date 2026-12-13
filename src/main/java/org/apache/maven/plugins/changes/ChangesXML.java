@@ -19,7 +19,8 @@
 package org.apache.maven.plugins.changes;
 
 import java.io.File;
-import java.io.FileInputStream;
+import java.io.InputStream;
+import java.nio.file.Files;
 import java.util.Collections;
 import java.util.List;
 
@@ -70,8 +71,8 @@ public class ChangesXML {
 
             ChangesXpp3Reader reader = new ChangesXpp3Reader();
 
-            try (FileInputStream fileInputStream = new FileInputStream(xmlPath)) {
-                changesDocument = reader.read(fileInputStream, false);
+            try (InputStream inputStream = Files.newInputStream(xmlPath.toPath())) {
+                changesDocument = reader.read(inputStream, false);
             }
 
             if (changesDocument == null) {
