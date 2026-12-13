@@ -19,6 +19,7 @@
 package org.apache.maven.plugins.changes.jira;
 
 import java.net.URLEncoder;
+import java.util.Arrays;
 
 import org.apache.maven.plugin.testing.SilentLog;
 import org.junit.jupiter.api.Test;
@@ -72,7 +73,7 @@ public class JqlQueryBuilderTest {
                 "resolution in (Unresolved, 1)",
                 createBuilder()
                         .urlEncode(false)
-                        .resolutionIds(java.util.Arrays.asList("Unresolved", "1"))
+                        .resolutionIds(Arrays.asList("Unresolved", "1"))
                         .build());
     }
 

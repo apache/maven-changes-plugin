@@ -25,7 +25,9 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpServer;
 import org.apache.hc.core5.http.ClassicHttpResponse;
@@ -40,6 +42,7 @@ import org.apache.maven.settings.crypto.SettingsDecryptionResult;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentMatchers;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -114,7 +117,7 @@ class RestJiraDownloaderTest {
             SettingsDecryptionResult result = mock(SettingsDecryptionResult.class);
             when(result.getProblems()).thenReturn(Collections.emptyList());
             when(result.getServer()).thenReturn(serverSettings);
-            when(decrypter.decrypt(org.mockito.ArgumentMatchers.any(SettingsDecryptionRequest.class)))
+            when(decrypter.decrypt(ArgumentMatchers.any(SettingsDecryptionRequest.class)))
                     .thenReturn(result);
         }
         RestJiraDownloader d = new RestJiraDownloader();
@@ -243,7 +246,7 @@ class RestJiraDownloaderTest {
     @Test
     void unresolvedResolutionIsNotLookedUp() throws Exception {
         RestJiraDownloader downloader = new RestJiraDownloader();
-        com.fasterxml.jackson.databind.JsonNode resolutions = new ObjectMapper()
+        JsonNode resolutions = new ObjectMapper()
                 .readTree("[{\"id\":\"1\",\"name\":\"Fixed\"},{\"id\":\"3\",\"name\":\"Duplicate\"}]");
 
         assertEquals("Unresolved", downloader.resolveOneItem(resolutions, "resolution", "unresolved"));
@@ -256,7 +259,7 @@ class RestJiraDownloaderTest {
     void wildcardStatusDisablesStatusFilter() throws Exception {
         RestJiraDownloader downloader = new RestJiraDownloader();
         for (String all : new String[] {"*", " * ", "all", "ALL"}) {
-            java.util.List<String> target = new java.util.ArrayList<>();
+            List<String> target = new ArrayList<>();
             // a null client proves that no request is made
             downloader.resolveList(target, null, "status", all, "http://localhost/rest/api/2/status");
             assertTrue(target.isEmpty(), all);
@@ -267,7 +270,7 @@ class RestJiraDownloaderTest {
     void warnsWhenTotalExceedsReturnedIssues() throws Exception {
         List<String> warnings = new ArrayList<>();
         RestJiraDownloader downloader = new RestJiraDownloader();
-        downloader.setLog(new org.apache.maven.plugin.logging.SystemStreamLog() {
+        downloader.setLog(new SystemStreamLog() {
             @Override
             public void warn(CharSequence content) {
                 warnings.add(content.toString());
@@ -275,12 +278,12 @@ class RestJiraDownloaderTest {
         });
         ObjectMapper mapper = new ObjectMapper();
 
-        com.fasterxml.jackson.databind.JsonNode truncated = mapper.readTree("{\"total\":5,\"issues\":[{},{}]}");
+        JsonNode truncated = mapper.readTree("{\"total\":5,\"issues\":[{},{}]}");
         downloader.warnIfTruncated(truncated, truncated.get("issues"));
         assertEquals(1, warnings.size());
         assertTrue(warnings.get(0).contains("5") && warnings.get(0).contains("maxEntries"), warnings.get(0));
 
-        com.fasterxml.jackson.databind.JsonNode complete = mapper.readTree("{\"total\":2,\"issues\":[{},{}]}");
+        JsonNode complete = mapper.readTree("{\"total\":2,\"issues\":[{},{}]}");
         downloader.warnIfTruncated(complete, complete.get("issues"));
         assertEquals(1, warnings.size());
     }
@@ -292,7 +295,7 @@ class RestJiraDownloaderTest {
         downloader.setJiraProjectKey("ABC");
 
         // no MavenProject is set: parsing the issue management URL would fail
-        java.util.Map<String, String> map = downloader.getJiraUrlAndProject();
+        Map<String, String> map = downloader.getJiraUrlAndProject();
 
         assertEquals("https://issues.example.org", map.get("url"));
         assertEquals("ABC", map.get("project"));
