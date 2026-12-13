@@ -19,6 +19,7 @@
 package org.apache.maven.plugins.changes;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import org.apache.maven.plugins.changes.model.Release;
@@ -96,6 +97,6 @@ public class ReleaseUtilsTest {
         for (Release r : merged) {
             versions.add(r.getVersion());
         }
-        assertEquals(java.util.Arrays.asList("1.10", "1.3", "1.2", "1.0"), versions);
+        assertEquals(Arrays.asList("1.10", "1.3", "1.2", "1.0"), versions);
     }
 }
