@@ -18,6 +18,7 @@
  */
 package org.apache.maven.plugins.changes;
 
+import org.apache.maven.execution.MavenSession;
 import org.apache.maven.plugins.annotations.Parameter;
 import org.apache.maven.reporting.AbstractMavenReport;
 
@@ -44,6 +45,14 @@ public abstract class AbstractChangesReport extends AbstractMavenReport {
      */
     @Parameter(property = "changes.runOnlyAtExecutionRoot", defaultValue = "false")
     protected boolean runOnlyAtExecutionRoot;
+
+    /**
+     * The Maven Session.
+     *
+     * @since 2.10
+     */
+    @Parameter(defaultValue = "${session}", readonly = true, required = true)
+    protected MavenSession mavenSession;
 
     /**
      * Returns <code>true</code> if the current project is located at the Execution Root Directory (where mvn was
