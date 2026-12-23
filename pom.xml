@@ -78,6 +78,8 @@ under the License.
     <mavenVersion>3.9.16</mavenVersion>
     <mavenResolverVersion>1.9.27</mavenResolverVersion>
     <project.build.outputTimestamp>2025-05-12T19:07:48Z</project.build.outputTimestamp>
+    <!-- each IT forks its own Maven; override with -Dinvoker.parallelThreads=N -->
+    <invoker.parallelThreads>0.75C</invoker.parallelThreads>
   </properties>
 
   <dependencyManagement>
@@ -474,6 +476,7 @@ under the License.
                   <goal>clean</goal>
                   <goal>site</goal>
                 </goals>
+                <mavenOpts>-XX:TieredStopAtLevel=1 -XX:+UseSerialGC</mavenOpts>
                 <properties>
                   <settings.security>${project.basedir}/src/it/settings-security.xml</settings.security>
                 </properties>
