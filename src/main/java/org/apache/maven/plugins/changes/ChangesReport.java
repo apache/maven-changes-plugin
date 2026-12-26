@@ -173,7 +173,8 @@ public class ChangesReport extends AbstractChangesReport {
      * Supported values are: <code>"rss_2.0", "atom_1.0"</code>. Any other value fails the report.
      * </p>
      * <p>
-     * If not specified, no feed is generated.
+     * If not specified, no feed is generated. The feed also needs the <code>&lt;url&gt;</code> of the project for its
+     * links; without it, a warning is logged and no feed is generated.
      * </p>
      *
      * @since 2.9
@@ -410,9 +411,15 @@ public class ChangesReport extends AbstractChangesReport {
             throw new MavenReportException("Unsupported feedType '" + feedType + "', supported values are "
                     + String.join(", ", feed.getSupportedFeedTypes()));
         }
+        if (project.getUrl() == null || project.getUrl().trim().isEmpty()) {
+            getLog().warn("No project URL defined in POM. The " + feedType + " feed needs it and is not generated.");
+            return false;
+        }
         feed.setLink(project.getUrl() + "/changes-report.html"); // TODO: better way?
         feed.setTitle(project.getName() + ": " + changesXml.getTitle());
-        feed.setAuthor(changesXml.getAuthor());
+        final String author = changesXml.getAuthor();
+        // Atom requires an author, changes.xml does not
+        feed.setAuthor(author == null || author.trim().isEmpty() ? project.getName() : author);
         feed.setDateFormat(new SimpleDateFormat(publishDateFormat, new Locale(publishDateLocale)));
 
         Path changes = getReportOutputDirectory().toPath().resolve("changes.rss");

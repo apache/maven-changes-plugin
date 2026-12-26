@@ -135,7 +135,7 @@ public class FeedGeneratorTest {
     public void testExportUnusableReleaseDate() throws Exception {
         Instant start = Instant.now().truncatedTo(ChronoUnit.SECONDS);
 
-        for (String date : new String[] {"in SVN", "0000-00-00", "9999-99-99"}) {
+        for (String date : new String[] {null, "in SVN", "0000-00-00", "9999-99-99"}) {
             List<Release> releases = Collections.singletonList(createRelease(date));
 
             Element item = child(child(export("rss_2.0", releases), null, "channel"), null, "item");

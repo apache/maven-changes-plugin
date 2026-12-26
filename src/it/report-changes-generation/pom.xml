@@ -26,6 +26,7 @@
   <artifactId>maven-changes-plugin-test</artifactId>
   <version>99.0</version>
   <name>Maven</name>
+  <url>https://example.org/project</url>
   <packaging>jar</packaging>
   <description>Test report.</description>
   <dependencies>
