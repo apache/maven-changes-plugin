@@ -22,7 +22,7 @@
 [![Verify](https://github.com/apache/maven-changes-plugin/actions/workflows/maven-verify.yml/badge.svg)](https://github.com/apache/maven-changes-plugin/actions/workflows/maven-verify.yml)
 
 Tells your users what changed between releases. The plugin reads the changes from a `changes.xml` file in the
-project or from an issue tracker (JIRA, GitHub or Trac), renders them as site reports, and generates a release
+project or from an issue tracker (JIRA or GitHub), renders them as site reports, and generates a release
 announcement that it can also send by email.
 
 ```shell

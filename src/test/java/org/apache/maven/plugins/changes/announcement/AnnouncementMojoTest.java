@@ -140,6 +140,17 @@ public class AnnouncementMojoTest {
         assertTrue(error.getMessage().contains("NullPointerException"), error.getMessage());
     }
 
+    @InjectMojo(goal = "announcement-generate", pom = "src/test/unit/plugin-config.xml")
+    @MojoParameter(name = "xmlPath", value = "src/test/unit/announce-changes.xml")
+    @MojoParameter(name = "announcementDirectory", value = "target/test")
+    @MojoParameter(name = "version", value = "1.1")
+    @MojoParameter(name = "issueManagementSystems", value = "changes.xml,Trac")
+    @Test
+    public void testTracIsRejected(AnnouncementMojo mojo) {
+        MojoExecutionException error = assertThrows(MojoExecutionException.class, mojo::execute);
+        assertTrue(error.getMessage().contains("Trac is no longer supported"), error.getMessage());
+    }
+
     private File prepareAnnouncementDirectory() throws IOException {
         File announcementDirectory = new File(getBasedir(), "target/test");
 
