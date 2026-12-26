@@ -54,3 +54,9 @@ assert content.contains('<td>Update</td>')
 }
 assert content.contains('Get the RSS feed of the last changes:')
 assert content.contains('href="changes.rss">RSS</a>')
+
+def feed = new groovy.xml.XmlSlurper().parse(new File(basedir, 'target/site/changes.rss'))
+assert feed.@version == '2.0'
+assert feed.channel.title == 'Maven: Changes report Project'
+assert feed.channel.item.size() == 1
+assert feed.channel.item.title == '1.1'

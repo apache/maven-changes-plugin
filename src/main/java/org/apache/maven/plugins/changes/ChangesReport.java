@@ -170,8 +170,7 @@ public class ChangesReport extends AbstractChangesReport {
     /**
      * The type of the feed to generate.
      * <p>
-     * Supported values are: <code>"rss_0.9", "rss_0.91N" (RSS 0.91 Netscape), "rss_0.91U" (RSS 0.91 Userland),
-     * "rss_0.92", "rss_0.93", "rss_0.94", "rss_1.0", "rss_2.0", "atom_0.3", "atom_1.0"</code>.
+     * Supported values are: <code>"rss_2.0", "atom_1.0"</code>. Any other value fails the report.
      * </p>
      * <p>
      * If not specified, no feed is generated.
@@ -401,12 +400,16 @@ public class ChangesReport extends AbstractChangesReport {
         }
     }
 
-    private boolean generateFeed(final ChangesXML changesXml, final Locale locale) {
+    private boolean generateFeed(final ChangesXML changesXml, final Locale locale) throws MavenReportException {
         getLog().debug("Generating " + feedType + " feed.");
 
         boolean success = true;
 
         final FeedGenerator feed = new FeedGenerator(locale);
+        if (!feed.isSupportedFeedType(feedType)) {
+            throw new MavenReportException("Unsupported feedType '" + feedType + "', supported values are "
+                    + String.join(", ", feed.getSupportedFeedTypes()));
+        }
         feed.setLink(project.getUrl() + "/changes-report.html"); // TODO: better way?
         feed.setTitle(project.getName() + ": " + changesXml.getTitle());
         feed.setAuthor(changesXml.getAuthor());
