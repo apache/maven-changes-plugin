@@ -46,7 +46,9 @@ public final class ReleaseUtils {
     }
 
     /**
-     * Get the latest release by matching the supplied releases with the version from the pom.
+     * Get the latest release by matching the supplied releases with the version from the pom. A "-SNAPSHOT" suffix of
+     * the version is ignored. If no release has the resulting version, a release with that version and the "-SNAPSHOT"
+     * suffix is used.
      *
      * @param releases list of releases
      * @param pomVersion Version of the artifact
@@ -61,6 +63,9 @@ public final class ReleaseUtils {
         LOG.debug("Found {} releases.", releases.size());
 
         Release release = getRelease(releases, pomVersion);
+        if (release == null) {
+            release = getRelease(releases, pomVersion + SNAPSHOT_SUFFIX);
+        }
 
         if (release == null) {
             throw new MojoExecutionException("Couldn't find the release '" + pomVersion

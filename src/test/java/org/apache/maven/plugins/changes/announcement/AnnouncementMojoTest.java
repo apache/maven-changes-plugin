@@ -27,6 +27,7 @@ import org.apache.maven.api.plugin.testing.InjectMojo;
 import org.apache.maven.api.plugin.testing.MojoParameter;
 import org.apache.maven.api.plugin.testing.MojoTest;
 import org.apache.maven.plugin.MojoExecutionException;
+import org.apache.maven.plugin.logging.Log;
 import org.codehaus.plexus.util.FileUtils;
 import org.junit.jupiter.api.Test;
 
@@ -34,6 +35,8 @@ import static org.apache.maven.api.plugin.testing.MojoExtension.getBasedir;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 
 /**
  * @author Olivier Lamy
@@ -70,6 +73,27 @@ public class AnnouncementMojoTest {
         assertContains("Removed:", result);
         assertContains("o The element type \" link \" must be terminated by the matching end-tag.", result);
         assertContains("Deleted the erroneous code.", result);
+    }
+
+    @InjectMojo(goal = "announcement-generate", pom = "src/test/unit/plugin-config.xml")
+    @MojoParameter(name = "xmlPath", value = "src/test/unit/check/snapshot-changes.xml")
+    @MojoParameter(name = "announcementDirectory", value = "target/test-snapshot-entry")
+    @MojoParameter(name = "version", value = "1.0")
+    @MojoParameter(name = "template", value = "announcement.vm")
+    @MojoParameter(
+            name = "templateDirectory",
+            value = "src/main/resources/org/apache/maven/plugins/changes/announcement/")
+    @Test
+    public void testSnapshotEntryIsAnnouncedWithWarning(AnnouncementMojo mojo) throws Exception {
+        File dir = new File(getBasedir(), "target/test-snapshot-entry");
+        FileUtils.deleteDirectory(dir);
+        Log log = mock(Log.class);
+        mojo.setLog(log);
+
+        mojo.execute();
+
+        verify(log).warn("No release '1.0' found, announcing '1.0-SNAPSHOT'. Rename it before the release.");
+        assertTrue(new File(dir, "announcement.vm").isFile());
     }
 
     @InjectMojo(goal = "announcement-generate", pom = "src/test/unit/plugin-config.xml")

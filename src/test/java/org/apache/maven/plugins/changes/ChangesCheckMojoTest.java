@@ -194,6 +194,23 @@ public class ChangesCheckMojoTest {
     }
 
     @InjectMojo(goal = "changes-check", pom = POM)
+    @MojoParameter(name = "xmlPath", value = "src/test/unit/check/snapshot-changes.xml")
+    @MojoParameter(name = "version", value = "1.0-SNAPSHOT")
+    @Test
+    public void testSnapshotEntryPassesForSnapshot(ChangesCheckMojo mojo) throws Exception {
+        mojo.execute();
+    }
+
+    @InjectMojo(goal = "changes-check", pom = POM)
+    @MojoParameter(name = "xmlPath", value = "src/test/unit/check/snapshot-changes.xml")
+    @MojoParameter(name = "version", value = "1.0")
+    @Test
+    public void testSnapshotEntryFailsForRelease(ChangesCheckMojo mojo) {
+        MojoExecutionException e = assertThrows(MojoExecutionException.class, mojo::execute);
+        assertTrue(e.getMessage().endsWith("still names the release '1.0-SNAPSHOT', rename it to '1.0'."));
+    }
+
+    @InjectMojo(goal = "changes-check", pom = POM)
     @MojoParameter(name = "xmlPath", value = "src/test/unit/check/does-not-exist.xml")
     @MojoParameter(name = "version", value = "1.0")
     @Test

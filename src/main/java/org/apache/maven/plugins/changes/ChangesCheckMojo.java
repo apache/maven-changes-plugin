@@ -89,6 +89,12 @@ public class ChangesCheckMojo extends AbstractChangesMojo {
                 ChangesXML xml = new ChangesXML(xmlPath, getLog());
                 Release release = ReleaseUtils.getLatestRelease(xml.getReleaseList(), version);
 
+                if (release.getVersion().endsWith("-SNAPSHOT") && !version.endsWith("-SNAPSHOT")) {
+                    throw new MojoExecutionException("The file " + xmlPath.getAbsolutePath()
+                            + " still names the release '" + release.getVersion() + "', rename it to '" + version
+                            + "'.");
+                }
+
                 if (!isValidDate(release.getDateRelease(), releaseDateFormat, releaseDateLocale)) {
                     throw new MojoExecutionException(
                             "The file " + xmlPath.getAbsolutePath() + " has an invalid release date.");
