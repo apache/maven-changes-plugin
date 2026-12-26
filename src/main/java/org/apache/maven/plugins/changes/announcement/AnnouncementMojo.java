@@ -232,7 +232,8 @@ public class AnnouncementMojo extends AbstractAnnouncementMojo {
     private String urlDownload;
 
     /**
-     * Version of the artifact.
+     * Version of the artifact. It selects the release to announce: the one with this version minus any "-SNAPSHOT"
+     * suffix or, if there is none, the one that still has the suffix.
      */
     @Parameter(property = "changes.version", defaultValue = "${project.version}", required = true)
     private String version;
@@ -548,7 +549,13 @@ public class AnnouncementMojo extends AbstractAnnouncementMojo {
         getLog().debug("Generating announcement for version [" + version + "]. Found these releases: "
                 + ReleaseUtils.toString(releases));
 
-        doGenerate(releases, ReleaseUtils.getLatestRelease(releases, version));
+        Release release = ReleaseUtils.getLatestRelease(releases, version);
+        if (release.getVersion().endsWith("-SNAPSHOT") && !version.endsWith("-SNAPSHOT")) {
+            getLog().warn("No release '" + version + "' found, announcing '" + release.getVersion()
+                    + "'. Rename it before the release.");
+        }
+
+        doGenerate(releases, release);
     }
 
     protected void doGenerate(List<Release> releases, Release release) throws MojoExecutionException {

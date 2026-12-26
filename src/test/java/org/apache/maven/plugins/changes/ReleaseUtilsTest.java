@@ -22,10 +22,12 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugins.changes.model.Release;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
  * @author Dennis Lundberg
@@ -33,6 +35,38 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * @since 2.4
  */
 public class ReleaseUtilsTest {
+
+    private static List<Release> releases(String... versions) {
+        List<Release> releases = new ArrayList<>();
+        for (String version : versions) {
+            Release release = new Release();
+            release.setVersion(version);
+            releases.add(release);
+        }
+        return releases;
+    }
+
+    @Test
+    public void testLatestReleaseFallsBackToSnapshotEntry() throws Exception {
+        List<Release> releases = releases("1.1-SNAPSHOT", "1.0");
+
+        assertEquals(
+                "1.1-SNAPSHOT", ReleaseUtils.getLatestRelease(releases, "1.1").getVersion());
+        assertEquals(
+                "1.1-SNAPSHOT",
+                ReleaseUtils.getLatestRelease(releases, "1.1-SNAPSHOT").getVersion());
+        assertEquals("1.0", ReleaseUtils.getLatestRelease(releases, "1.0").getVersion());
+        assertThrows(MojoExecutionException.class, () -> ReleaseUtils.getLatestRelease(releases, "1.2"));
+    }
+
+    @Test
+    public void testLatestReleasePrefersEntryWithoutSuffix() throws Exception {
+        List<Release> releases = releases("1.1-SNAPSHOT", "1.1");
+
+        assertEquals("1.1", ReleaseUtils.getLatestRelease(releases, "1.1").getVersion());
+        assertEquals(
+                "1.1", ReleaseUtils.getLatestRelease(releases, "1.1-SNAPSHOT").getVersion());
+    }
 
     @Test
     public void testMergeReleases() {
