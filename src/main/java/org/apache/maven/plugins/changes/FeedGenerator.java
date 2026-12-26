@@ -352,7 +352,7 @@ public class FeedGenerator {
     }
 
     private static Instant getDate(final String dateRelease, final DateFormat dateFormat) {
-        if (dateFormat == null) {
+        if (dateFormat == null || dateRelease == null) {
             return Instant.now();
         }
 

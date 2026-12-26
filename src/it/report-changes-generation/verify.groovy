@@ -58,5 +58,6 @@ assert content.contains('href="changes.rss">RSS</a>')
 def feed = new groovy.xml.XmlSlurper().parse(new File(basedir, 'target/site/changes.rss'))
 assert feed.@version == '2.0'
 assert feed.channel.title == 'Maven: Changes report Project'
+assert feed.channel.link.text().startsWith('https://example.org/project/')
 assert feed.channel.item.size() == 1
 assert feed.channel.item.title == '1.1'
