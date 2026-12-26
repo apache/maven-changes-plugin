@@ -21,6 +21,8 @@ def feed = new groovy.xml.XmlSlurper().parse(new File(basedir, 'target/site/chan
 assert feed.author.name == 'Feed Project'
 assert feed.entry.size() == 1
 assert feed.entry.title == '1.0'
+// the trailing slash of the project URL is not doubled
+assert feed.entry.link.@href == 'https://example.org/project/changes.html#a1.0'
 // a release without a date gets the date of the build
 def age = java.time.Duration.between(java.time.Instant.parse(feed.entry.updated.text()), java.time.Instant.now())
 assert !age.negative && age.toHours() < 1
