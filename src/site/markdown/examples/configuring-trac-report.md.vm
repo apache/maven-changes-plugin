@@ -26,74 +26,8 @@ under the License.
 
 # Configuring the Trac Report
 
-**Note:** The Trac integration is deprecated and prepared for removal in the next major version due to lack of
-maintainers.
+Trac support was removed from the plugin. The last release that can read tickets from Trac is 2.12.1, with the goal
+`trac-report`.
 
-Configuring your Trac instance
-------------------------------
-
-The plugin needs to be told details of your Trac installation so that it can connect and query the open tickets. The Trac installation needs to be accessible via no authentication, basic authentication or NTLM authentication.
-Form-based authentication is not supported.
-
-Your Trac installation needs to have the [XML-RPC plugin](https://trac-hacks.org/wiki/XmlRpcPlugin) installed and working for this plugin to be able to read the tickets.
-
-#[[### Basic Report Configuration]]#
-
-The most basic report configuration is read from the `<issueManagement>` section of your POM. This works with no additional configuration, but by default all tickets are listed.
-
-```xml
-  <issueManagement>
-    <system>trac</system>
-    <url>https://trac.example.com/trac/MYPROJECT/</url>
-  </issueManagement>
-```
-
-#[[### Configuring a Custom Query]]#
-
-The exact query can be configured in the `<query>` element. See [TracQuery](https://trac.edgewall.org/wiki/TracQuery) for the exact syntax.
-
-```xml
-  ...
-  <plugin>
-    <groupId>org.apache.maven.plugins</groupId>
-    <artifactId>maven-changes-plugin</artifactId>
-    <version>${project.version}</version>
-    <configuration>
-      <query>status=accepted&amp;status=assigned&amp;status=new&amp;status=reopened&amp;order=priority&amp;component=${esc.d}{project.artifactId}</query>
-    </configuration>
-  </plugin>
-  ...
-```
-
-#[[### Configuring Basic Authentication]]#
-
-If your Trac is protected by basic authentication then you'll need to add the `<tracUser>` and `<tracPassword>` configuration elements so that the plugin knows who to authenticate as.
-
-```xml
-<project>
-  ...
-  <reporting>
-    <plugins>
-      <plugin>
-        <groupId>org.apache.maven.plugins</groupId>
-        <artifactId>maven-changes-plugin</artifactId>
-        <version>${project.version}</version>
-        <configuration>
-          <tracUser>my username</tracUser>
-          <tracPassword>my password</tracPassword>
-        </configuration>
-      </plugin>
-    </plugins>
-  </reporting>
-  ...
-</project>
-```
-
-#[[### Configuring NTLM Authentication]]#
-
-If you have your Trac sitting behind Apache on Windows with mod_sspi doing authentication with Active Directory, then the plugin should authenticate to the server as the current user without any extra config. No `<tracUser>` and `<tracPassword>` configuration elements are needed.
-
-#[[### Using custom encoding]]#
-
-The report has no encoding parameter of its own. It is written in the output encoding of the site, which you set
-with the `outputEncoding` parameter of the [Maven Site Plugin](https://maven.apache.org/plugins/maven-site-plugin/site-mojo.html).
+The [changes report](../changes-mojo.html) still links to Trac tickets, see
+[Usage](../usage.html).

@@ -27,7 +27,7 @@ under the License.
 # Apache Maven Changes Plugin
 
 The Changes Plugin tells your users what changed between releases of your project. It reads the changes either
-from a `changes.xml` file that you keep in the project, or from an issue tracker (JIRA, GitHub or Trac), and turns
+from a `changes.xml` file that you keep in the project, or from an issue tracker (JIRA or GitHub), and turns
 them into a site report or a plain-text release announcement.
 
 Most users come for one of these tasks:
@@ -66,8 +66,6 @@ The plugin requires Maven 3.9.0 or later and Java 8 or later.
   [GitHub](https://github.com/).
 - [changes:jira-changes](./jira-changes-mojo.html) creates a report from issues downloaded from
   [JIRA](https://www.atlassian.com/software/jira).
-- [changes:trac-changes](./trac-changes-mojo.html) creates a report from issues downloaded from
-  [Trac](https://trac.edgewall.org/). Deprecated, see [below](#Deprecate_Trac_integration).
 - [changes:changes-validate](./changes-validate-mojo.html) validates the `changes.xml` file against its XML schema.
 - [changes:changes-check](./changes-check-mojo.html) checks that the `changes.xml` file contains a valid release date
   for the current version.
@@ -75,7 +73,7 @@ The plugin requires Maven 3.9.0 or later and Java 8 or later.
 - [changes:announcement-mail](./announcement-mail-mojo.html) generates the release announcement and sends it by email.
 - [changes:help](./help-mojo.html) displays help information on the plugin.
 
-The goals `changes-report`, `github-report`, `jira-report` and `trac-report` are deprecated aliases of the report
+The goals `changes-report`, `github-report` and `jira-report` are deprecated aliases of the report
 goals above; see [Report goals and output names](#Report_goals_and_output_names).
 
 ## Usage
@@ -113,12 +111,14 @@ The report goals and their output file names were renamed in line with the other
 |changes-report|changes|changes-report.html|changes.html|
 |github-report|github-changes|github-report.html|github-changes.html|
 |jira-report|jira-changes|jira-report.html|jira-changes.html|
-|trac-report|trac-changes|trac-report.html|trac-changes.html|
 
-### Deprecate Trac integration
+### Trac integration removed
 
-The **Trac** integration is prepared for removal in the next major version due to lack of maintainers. The
-`trac-changes` goal is deprecated already.
+<a id="Deprecate_Trac_integration"></a>
+
+The goals `trac-changes` and `trac-report`, and the `Trac` value of the `issueManagementSystems` parameter of
+`announcement-generate`, were removed; see [the note on the Trac report](./examples/configuring-trac-report.html).
+The changes report still links to Trac tickets when `<issueManagement>/<system>` is `Trac`.
 
 ## Examples
 
@@ -130,7 +130,6 @@ examples:
 - [Validate Your `changes.xml` File](./examples/changes-file-validation.html)
 - [Configuring the GitHub Report](./examples/configuring-github-report.html)
 - [Customizing the JIRA Report](./examples/customizing-jira-report.html)
-- [Configuring the Trac Report](./examples/configuring-trac-report.html)
 - [Include an Announcement File in Your Packaging](./examples/include-announcement-file.html)
 - [Using a Custom Announcement Template](./examples/using-a-custom-announcement-template.html)
 - [Specifying the Mail Sender](./examples/specifying-mail-sender.html)

@@ -56,7 +56,7 @@
         <version>${changesPluginVersion}</version>
         <configuration>
           <issueManagementSystems>
-            <issueManagementSystem>Trac</issueManagementSystem> <!-- POM has GitHub but not Trac -->
+            <issueManagementSystem>JIRA</issueManagementSystem> <!-- POM has GitHub but not JIRA -->
           </issueManagementSystems>
         </configuration>
       </plugin>

@@ -49,8 +49,6 @@ import org.apache.maven.plugins.changes.issues.IssueUtils;
 import org.apache.maven.plugins.changes.jira.JIRAIssueManagementSystem;
 import org.apache.maven.plugins.changes.jira.RestJiraDownloader;
 import org.apache.maven.plugins.changes.model.Release;
-import org.apache.maven.plugins.changes.trac.TracDownloader;
-import org.apache.maven.plugins.changes.trac.TracIssueManagmentSystem;
 import org.apache.maven.project.MavenProject;
 import org.apache.maven.settings.Settings;
 import org.apache.maven.settings.crypto.SettingsDecrypter;
@@ -411,34 +409,6 @@ public class AnnouncementMojo extends AbstractAnnouncementMojo {
     private int jiraReceiveTimout;
 
     // =======================================//
-    // Trac Parameters //
-    // =======================================//
-
-    /**
-     * Defines the Trac password for authentication into a private Trac installation.
-     *
-     * @since 2.4
-     */
-    @Parameter(property = "changes.tracPassword")
-    private String tracPassword;
-
-    /**
-     * Defines the Trac query for searching for tickets.
-     *
-     * @since 2.4
-     */
-    @Parameter(defaultValue = "order=id")
-    private String tracQuery;
-
-    /**
-     * Defines the Trac username for authentication into a private Trac installation.
-     *
-     * @since 2.4
-     */
-    @Parameter(property = "changes.tracUser")
-    private String tracUser;
-
-    // =======================================//
     // Github Parameters //
     // =======================================//
 
@@ -500,6 +470,12 @@ public class AnnouncementMojo extends AbstractAnnouncementMojo {
                 issueManagementSystems.add(CHANGES_XML);
             }
 
+            // unknown systems are ignored, which would silently leave the Trac issues out
+            if (issueManagementSystems.contains(TRAC)) {
+                throw new MojoExecutionException(
+                        "Trac is no longer supported, remove it from the issueManagementSystems parameter.");
+            }
+
             // Fetch releases from the configured issue management systems
             List<Release> releases = null;
             if (issueManagementSystems.contains(CHANGES_XML)) {
@@ -526,20 +502,6 @@ public class AnnouncementMojo extends AbstractAnnouncementMojo {
                 }
             }
 
-            if (issueManagementSystems.contains(TRAC)) {
-                getLog().warn(
-                                "Trac integration is prepared for removal in next major version due to lack of maintainers");
-                String message = ProjectUtils.validateIssueManagement(project, TRAC, "Trac announcement");
-                if (message == null) {
-                    List<Release> tracReleases = getTracReleases();
-                    releases = ReleaseUtils.mergeReleases(releases, tracReleases);
-                    getLog().info("Including issues from Trac in announcement...");
-                } else {
-                    throw new MojoExecutionException(
-                            "Something is wrong with the Issue Management section. " + message);
-                }
-            }
-
             if (issueManagementSystems.contains(GIT_HUB)) {
                 String message = ProjectUtils.validateIssueManagement(project, GIT_HUB, "GitHub announcement");
                 if (message == null) {
@@ -559,7 +521,7 @@ public class AnnouncementMojo extends AbstractAnnouncementMojo {
             // 2. Add the @parameters needed to configure the issue management system
             // 3. Add a protected List get<IMSname>Releases() method that retrieves a list of releases
             // 4. Merge those releases into the "releases" variable
-            // For help with these steps, you can have a look at how this has been done for JIRA or Trac
+            // For help with these steps, you can have a look at how this has been done for JIRA or GitHub
 
             // Generate the report
             if (releases == null || releases.isEmpty()) {
@@ -802,24 +764,6 @@ public class AnnouncementMojo extends AbstractAnnouncementMojo {
         } else {
             IssueAdapter adapter = new IssueAdapter(ims);
             return adapter.getReleases(issues);
-        }
-    }
-
-    protected List<Release> getTracReleases() throws MojoExecutionException {
-        TracDownloader issueDownloader = new TracDownloader();
-
-        issueDownloader.setProject(project);
-
-        issueDownloader.setQuery(tracQuery);
-
-        issueDownloader.setTracPassword(tracPassword);
-
-        issueDownloader.setTracUser(tracUser);
-
-        try {
-            return getReleases(issueDownloader.getIssueList(), new TracIssueManagmentSystem());
-        } catch (Exception e) {
-            throw new MojoExecutionException("Failed to extract issues from Trac.", e);
         }
     }
 

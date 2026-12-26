@@ -28,7 +28,7 @@ under the License.
 
 # Usage
 
-This plugin creates a Changes Report from a `changes.xml` file, issue reports from JIRA, GitHub or Trac, and a
+This plugin creates a Changes Report from a `changes.xml` file, issue reports from JIRA or GitHub, and a
 release announcement text. It can also send the announcement by email.
 
 How to Generate the Changes Report
@@ -278,7 +278,7 @@ mvn changes:announcement-generate
 ```
 
 To build the announcement from an issue tracker instead, list it in `<issueManagementSystems>`. Valid values are
-`changes.xml`, `JIRA`, `GitHub` and `Trac`; the tracker must also be the one configured in `<issueManagement>`.
+`changes.xml`, `JIRA` and `GitHub`; the tracker must also be the one configured in `<issueManagement>`.
 To generate the announcement based on **both** a `changes.xml` file and JIRA you should configure your `pom.xml`
 like this. `<onlyCurrentVersion>` makes JIRA return the issues of the version you release; without it, the plugin
 fetches only the latest `<maxEntries>` (25) issues, which might not include that version:
