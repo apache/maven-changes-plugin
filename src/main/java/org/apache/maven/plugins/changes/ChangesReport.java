@@ -116,7 +116,8 @@ public class ChangesReport extends AbstractChangesReport {
      * that comes after it (for the GitHub system only a trailing '/' is removed). <code>%ISSUE%</code>: this is the issue number.
      * </p>
      * <p>
-     * <strong>Note:</strong> The deprecated issueLinkTemplate will be used for a system called "default".
+     * <strong>Note:</strong> The template with the key <code>default</code> is used for an action without a system when
+     * the POM has no <code>&lt;issueManagement&gt;/&lt;system&gt;</code> either.
      * </p>
      * <p>
      * <strong>Note:</strong> Starting with version 2.4 you usually don't need to specify this, unless you need to link
