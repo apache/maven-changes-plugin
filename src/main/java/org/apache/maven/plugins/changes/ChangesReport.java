@@ -262,7 +262,7 @@ public class ChangesReport extends AbstractChangesReport {
         boolean feedGenerated = false;
 
         if (feedType != null && !feedType.isEmpty()) {
-            feedGenerated = generateFeed(changesXml, locale);
+            feedGenerated = generateFeed(changesXml, report.getTitle(), locale);
         }
 
         report.setLinkToFeed(feedGenerated);
@@ -401,7 +401,8 @@ public class ChangesReport extends AbstractChangesReport {
         }
     }
 
-    private boolean generateFeed(final ChangesXML changesXml, final Locale locale) throws MavenReportException {
+    private boolean generateFeed(final ChangesXML changesXml, final String title, final Locale locale)
+            throws MavenReportException {
         getLog().debug("Generating " + feedType + " feed.");
 
         boolean success = true;
@@ -417,7 +418,7 @@ public class ChangesReport extends AbstractChangesReport {
         }
         final String projectUrl = project.getUrl().trim();
         feed.setLink(projectUrl + (projectUrl.endsWith("/") ? "" : "/") + getOutputPath() + ".html");
-        feed.setTitle(project.getName() + ": " + changesXml.getTitle());
+        feed.setTitle(project.getName() + ": " + title);
         final String author = changesXml.getAuthor();
         // Atom requires an author, changes.xml does not
         feed.setAuthor(author == null || author.trim().isEmpty() ? project.getName() : author);

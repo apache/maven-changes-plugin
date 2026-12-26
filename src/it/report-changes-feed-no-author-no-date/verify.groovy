@@ -18,6 +18,9 @@
  */
 
 def feed = new groovy.xml.XmlSlurper().parse(new File(basedir, 'target/site/changes.rss'))
+// changes.xml has no title either, the feed uses the one of the page
+assert feed.title == 'Feed Project: Changes Report'
+assert new File(basedir, 'target/site/changes.html').text.contains('<title>Changes Report')
 assert feed.author.name == 'Feed Project'
 assert feed.entry.size() == 1
 assert feed.entry.title == '1.0'
