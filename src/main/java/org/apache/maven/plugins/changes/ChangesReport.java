@@ -415,7 +415,8 @@ public class ChangesReport extends AbstractChangesReport {
             getLog().warn("No project URL defined in POM. The " + feedType + " feed needs it and is not generated.");
             return false;
         }
-        feed.setLink(project.getUrl() + "/changes-report.html"); // TODO: better way?
+        final String projectUrl = project.getUrl().trim();
+        feed.setLink(projectUrl + (projectUrl.endsWith("/") ? "" : "/") + getOutputPath() + ".html");
         feed.setTitle(project.getName() + ": " + changesXml.getTitle());
         final String author = changesXml.getAuthor();
         // Atom requires an author, changes.xml does not

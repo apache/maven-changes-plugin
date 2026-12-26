@@ -27,7 +27,7 @@
   <version>1.0</version>
   <packaging>pom</packaging>
   <name>Feed Project</name>
-  <url>https://example.org/project</url>
+  <url>https://example.org/project/</url>
   <build>
     <plugins>
       <plugin>

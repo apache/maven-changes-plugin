@@ -58,6 +58,8 @@ assert content.contains('href="changes.rss">RSS</a>')
 def feed = new groovy.xml.XmlSlurper().parse(new File(basedir, 'target/site/changes.rss'))
 assert feed.@version == '2.0'
 assert feed.channel.title == 'Maven: Changes report Project'
-assert feed.channel.link.text().startsWith('https://example.org/project/')
+assert feed.channel.link == 'https://example.org/project/changes.html'
 assert feed.channel.item.size() == 1
 assert feed.channel.item.title == '1.1'
+assert feed.channel.item.link == 'https://example.org/project/changes.html#a1.1'
+assert content.contains('id="a1.1"'): 'the feed links to an anchor that changes.html does not have'
