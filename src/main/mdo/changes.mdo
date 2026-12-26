@@ -260,8 +260,8 @@ under the License.
           <description>
             <![CDATA[
               Id of the issue related to this change. This is the id in your issue tracking system.
-              <p>The Changes plugin will generate a URL out of this id. The URL is constructed using the value of the issueLinkTemplate parameter.</p>
-              <p>See the <a href="changes-report.html">changes-report mojo</a> for more details.</p>
+              <p>The Changes plugin will generate a URL out of this id. The URL is constructed using the value of the issueLinkTemplatePerSystem parameter.</p>
+              <p>See the <a href="changes-mojo.html">changes goal</a> for more details.</p>
             ]]>
           </description>
         </field>
@@ -290,7 +290,7 @@ under the License.
             <![CDATA[
               Id of issue tracking system. If empty 'default' value will be used.
               <p>The Changes plugin will generate a URL out of this id. The URL is constructed using the value of the issueLinkTemplatePerSystem parameter.</p>
-              <p>See the <a href="changes-report.html">changes-report mojo</a> for more details.</p>
+              <p>See the <a href="changes-mojo.html">changes goal</a> for more details.</p>
             ]]>
           </description>
         </field>
